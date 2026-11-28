@@ -1,25 +1,20 @@
 // F-TelaConta — UC01 Gerenciar conta e perfil (VCP01)
 // Sem usuário logado: entrar, criar conta (US01) e recuperar senha.
 // Com usuário logado: perfil (alterar dados e excluir conta).
-// TODO: aplicar o visual do Figma; a lógica fica no C-GerenciarConta.
+// Visual: protótipo do Figma (tela login, Criar conta, Recuperar senha). A lógica fica no C-GerenciarConta.
 import { useState } from 'react';
-import { Alert, Pressable, Switch, Text, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import Tela from './components/Tela';
+import Texto from './components/Texto';
 import Campo from './components/Campo';
 import Botao from './components/Botao';
-import Card from './components/Card';
+import Card, { IconeBolha } from './components/Card';
+import Link from './components/Link';
+import Interruptor from './components/Interruptor';
 import { GerenciarConta } from '../controller/GerenciarConta';
 import { useSessao } from './SessaoContext';
 import { firebaseConfigurado } from '../services/firebase';
 import { cores } from '../theme/cores';
-
-function Link({ texto, onPress }) {
-  return (
-    <Pressable accessibilityRole="link" onPress={onPress} style={{ minHeight: 44, justifyContent: 'center' }}>
-      <Text style={{ color: cores.primaria, fontWeight: '600', textAlign: 'center' }}>{texto}</Text>
-    </Pressable>
-  );
-}
 
 // Executa uma ação do controller mostrando "aguarde" e o erro, se houver
 function useAcao() {
@@ -38,6 +33,15 @@ function useAcao() {
   return [ocupado, executar];
 }
 
+function AvisoFirebase() {
+  if (firebaseConfigurado) return null;
+  return (
+    <Card variante="info" icone="warning-outline" titulo="Configuração">
+      <Texto cor={cores.perigo}>Firebase não configurado: preencha o arquivo .env (TUTORIAL.md, seção 4).</Texto>
+    </Card>
+  );
+}
+
 function Entrar({ irPara }) {
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
@@ -47,11 +51,14 @@ function Entrar({ irPara }) {
 
   return (
     <>
-      <Campo rotulo="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
-      <Campo rotulo="Senha" value={senha} onChangeText={setSenha} secureTextEntry autoComplete="password" />
-      <Botao titulo={ocupado ? 'Entrando...' : 'Entrar'} onPress={entrar} desabilitado={ocupado} />
-      <Botao titulo="Criar conta" variante="contorno" onPress={() => irPara('cadastro')} />
-      <Link texto="Esqueci minha senha" onPress={() => irPara('recuperar')} />
+      <AvisoFirebase />
+      <Campo icone="mail-outline" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="E-mail" accessibilityLabel="E-mail" />
+      <Campo icone="lock-closed-outline" value={senha} onChangeText={setSenha} secureTextEntry autoComplete="password" placeholder="Senha" accessibilityLabel="Senha" />
+      <Link texto="Esqueci minha senha" alinhar="right" cor={cores.textoSuave} onPress={() => irPara('recuperar')} />
+      <View style={styles.acoes}>
+        <Botao titulo={ocupado ? 'Entrando...' : 'Entrar'} onPress={entrar} desabilitado={ocupado} />
+        <Botao titulo="Criar conta" variante="contorno" onPress={() => irPara('cadastro')} />
+      </View>
     </>
   );
 }
@@ -69,44 +76,70 @@ function Cadastrar({ irPara }) {
       await recarregarUsuario();
     }, 'Cadastro');
 
+  const senhasDiferentes = f.confirmacao.length > 0 && f.senha !== f.confirmacao;
+
   return (
     <>
-      <Campo rotulo="Nome" value={f.nome} onChangeText={set('nome')} autoComplete="name" />
-      <Campo rotulo="E-mail" value={f.email} onChangeText={set('email')} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
-      <Campo rotulo="Senha (mínimo 6 caracteres)" value={f.senha} onChangeText={set('senha')} secureTextEntry />
-      <Campo rotulo="Confirmar senha" value={f.confirmacao} onChangeText={set('confirmacao')} secureTextEntry />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Switch value={f.aceiteTermos} onValueChange={set('aceiteTermos')} accessibilityLabel="Aceito os termos de uso" />
-        <Text style={{ flex: 1, color: cores.texto }}>
-          Aceito os termos de uso e o tratamento dos meus dados de saúde, conforme a LGPD.
-        </Text>
-      </View>
-      <Botao titulo={ocupado ? 'Criando conta...' : 'Criar conta'} variante="destaque" onPress={cadastrar} desabilitado={ocupado} />
-      <Link texto="Já tenho conta" onPress={() => irPara('entrar')} />
+      <AvisoFirebase />
+      <Card variante="escuro">
+        <Campo escuro rotulo="Nome" value={f.nome} onChangeText={set('nome')} autoComplete="name" />
+        <Campo escuro rotulo="E-mail" value={f.email} onChangeText={set('email')} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="seu@email.com" />
+        <Campo escuro rotulo="Senha" ajuda="Use pelo menos 6 caracteres." value={f.senha} onChangeText={set('senha')} secureTextEntry />
+        <Campo
+          escuro
+          rotulo="Confirmar senha"
+          value={f.confirmacao}
+          onChangeText={set('confirmacao')}
+          secureTextEntry
+          erro={senhasDiferentes ? 'As senhas não conferem.' : undefined}
+        />
+      </Card>
+      {/* RN03: aceite obrigatório antes de criar a conta */}
+      <Interruptor
+        rotulo="Aceito os termos de uso e o tratamento dos meus dados de saúde, conforme a LGPD."
+        valor={f.aceiteTermos}
+        onChange={set('aceiteTermos')}
+        escuro
+      />
+      <Botao titulo={ocupado ? 'Criando conta...' : 'Criar conta'} variante="destaque" onPress={cadastrar} desabilitado={ocupado || !f.aceiteTermos} />
+      <Link texto="Já tenho conta" cor={cores.lima} onPress={() => irPara('entrar')} />
     </>
   );
 }
 
 function Recuperar({ irPara }) {
   const [email, setEmail] = useState('');
+  const [enviado, setEnviado] = useState(false);
   const [ocupado, executar] = useAcao();
   const enviar = async () => {
     const ok = await executar(async () => {
       await GerenciarConta.recuperarSenha(email);
       return true;
     }, 'Recuperar senha');
-    if (ok) {
-      Alert.alert('Recuperar senha', 'Se o e-mail tiver conta, você vai receber um link para criar uma nova senha.');
-      irPara('entrar');
-    }
+    if (ok) setEnviado(true);
   };
+
+  if (enviado) {
+    return (
+      <>
+        <Card variante="info" style={styles.enviado}>
+          <IconeBolha nome="mail-open-outline" tamanho={48} fundo={cores.ceu} redondo />
+          <Texto variante="h3" alinhar="center">Confira sua caixa de entrada</Texto>
+          <Texto alinhar="center" cor={cores.textoSuave}>Se o e-mail tiver conta, você vai receber um link para criar uma nova senha.</Texto>
+        </Card>
+        <View style={styles.empurrar} />
+        <Botao titulo="Voltar para o login" variante="destaque" iconeDireita="log-in-outline" onPress={() => irPara('entrar')} />
+      </>
+    );
+  }
 
   return (
     <>
-      <Text style={{ color: cores.texto }}>Informe o e-mail da sua conta para receber o link de nova senha.</Text>
-      <Campo rotulo="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
-      <Botao titulo={ocupado ? 'Enviando...' : 'Enviar link'} onPress={enviar} desabilitado={ocupado} />
-      <Link texto="Voltar" onPress={() => irPara('entrar')} />
+      <AvisoFirebase />
+      <Card variante="escuro">
+        <Campo escuro rotulo="E-mail" icone="mail-outline" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder="seu@email.com" />
+      </Card>
+      <Botao titulo={ocupado ? 'Enviando...' : 'Enviar link'} variante="destaque" onPress={enviar} desabilitado={ocupado} />
     </>
   );
 }
@@ -140,15 +173,30 @@ function Perfil() {
 
   return (
     <>
-      <Card titulo="Seus dados">
-        <Campo rotulo="Nome" value={nome} onChangeText={setNome} />
-        <Campo rotulo="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
+      <Card>
+        <View style={styles.tituloPerfil}>
+          <IconeBolha nome="person-outline" tamanho={36} />
+          <Texto variante="h3">Meu perfil</Texto>
+        </View>
+        <Campo rotulo="Nome" icone="person-outline" value={nome} onChangeText={setNome} />
+        <Campo rotulo="E-mail" icone="mail-outline" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
+        <Botao titulo={ocupado ? 'Salvando...' : 'Salvar alterações'} icone="checkmark" onPress={salvar} desabilitado={ocupado} />
       </Card>
-      <Botao titulo={ocupado ? 'Salvando...' : 'Salvar alterações'} onPress={salvar} desabilitado={ocupado} />
-      <Botao titulo="Excluir conta" variante="perigo" onPress={excluir} desabilitado={ocupado} />
+      <View style={styles.zonaPerigo}>
+        <Texto variante="legenda" alinhar="center">Excluir a conta apaga seus dados do aparelho e da nuvem.</Texto>
+        <Botao titulo="Excluir conta" variante="perigo" icone="trash-outline" onPress={excluir} desabilitado={ocupado} />
+      </View>
     </>
   );
 }
+
+// Cabeçalho de cada modo (Figma): login = logo + frase sobre o painel claro;
+// criar conta e recuperar senha = tela toda teal ("escura").
+const CABECALHOS = {
+  entrar: { comLogo: true, subtitulo: 'Entre para continuar a sua jornada.', centralizar: true },
+  cadastro: { comLogo: true, titulo: 'Criar conta', subtitulo: 'Preencha seus dados para começar.', centralizar: true, escura: true },
+  recuperar: { titulo: 'Recuperar senha', subtitulo: 'Informe o e-mail da sua conta para receber o link de nova senha.', escura: true },
+};
 
 export default function TelaConta() {
   const { usuario } = useSessao();
@@ -156,21 +204,29 @@ export default function TelaConta() {
 
   if (usuario) {
     return (
-      <Tela titulo="Conta e perfil">
+      <Tela comLogo titulo="Conta e perfil" subtitulo="Nome, e-mail e exclusão da conta." centralizar>
         <Perfil />
       </Tela>
     );
   }
 
-  const titulos = { entrar: 'Deshabitus', cadastro: 'Criar conta', recuperar: 'Recuperar senha' };
+  const voltar = modo !== 'entrar'
+    ? <Link texto="Voltar" icone="chevron-back" alinhar="left" cor={cores.branco} onPress={() => setModo('entrar')} />
+    : <View style={styles.espacoTopo} />;
   return (
-    <Tela titulo={titulos[modo]}>
-      {!firebaseConfigurado ? (
-        <Text style={{ color: cores.perigo }}>Firebase não configurado: preencha o arquivo .env (TUTORIAL.md, seção 4).</Text>
-      ) : null}
+    <Tela topo={voltar} {...CABECALHOS[modo]}>
       {modo === 'entrar' ? <Entrar irPara={setModo} /> : null}
       {modo === 'cadastro' ? <Cadastrar irPara={setModo} /> : null}
       {modo === 'recuperar' ? <Recuperar irPara={setModo} /> : null}
     </Tela>
   );
 }
+
+const styles = StyleSheet.create({
+  acoes: { gap: 14, marginTop: 8 },
+  enviado: { alignItems: 'center', paddingVertical: 28 },
+  empurrar: { flexGrow: 1, minHeight: 40 },
+  tituloPerfil: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  zonaPerigo: { marginTop: 16, gap: 10 },
+  espacoTopo: { height: 40 },
+});
