@@ -4,6 +4,7 @@
 import { EscolherModo } from './EscolherModo';
 import { ErroNegocio } from '../utils/erros';
 import { hoje } from '../utils/datas';
+import { eventBus, EVENTOS } from '../events/eventBus';
 
 // Opções pré-definidas (Relatório de Design Sprint, tela de escolha do hábito) + "adicione o seu"
 export const OPCOES_HABITO = ['Fumo', 'Bebidas', 'Drogas', 'Jogos', 'Redes sociais'];
@@ -58,6 +59,7 @@ export const CadastrarHabito = {
     await EscolherModo.escolherModo(modo); // «include» UC03 (VCP02: C-CadastrarHabito -> C-EscolherModo)
     const jornada = await usuario.criarJornada(nome, consumoDiario, custoUnitario, tempoMedioConsumo, dataInicio, metaDias, modo);
     rascunho = {};
+    eventBus.emit(EVENTOS.HABITO_CADASTRADO, { usuarioId: usuario.id }); // ADR-009
     return jornada;
   },
 };

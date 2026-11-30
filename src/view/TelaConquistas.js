@@ -12,14 +12,12 @@ import Card from './components/Card';
 import BarraProgresso from './components/BarraProgresso';
 import { ConsultarConquistas } from '../controller/ConsultarConquistas';
 import { obterModoExibicao } from '../strategies/modoExibicao';
-import { INTERVALO_MANUTENCAO, MARCOS_DIAS, MEDALHAS } from '../model/regras';
 import { TipoConquista } from '../model/enums';
 import { useSessao } from './SessaoContext';
 import { cores } from '../theme/cores';
 
 // Cor de cada medalha (os nomes vêm de MEDALHAS em model/regras.js)
 const COR_MEDALHA = { Bronze: '#B0713A', Prata: '#8C979C', Ouro: '#C9970C', Diamante: '#2E9CC4' };
-const ULTIMA_MEDALHA = MEDALHAS.at(-1).diasNecessarios;
 
 function Marco({ dias, atingido }) {
   return (
@@ -76,6 +74,7 @@ export default function TelaConquistas() {
   const dias = dados.diasConsecutivos;
   const medalhasObtidas = new Set(dados.conquistas.filter((c) => c.tipo === TipoConquista.MEDALHA).map((c) => c.nome));
   const manutencoes = dados.conquistas.filter((c) => c.tipo === TipoConquista.MANUTENCAO);
+  const ultimaMedalha = dados.medalhas.at(-1).diasNecessarios;
 
   return (
     <Tela titulo="Conquistas">
@@ -103,13 +102,13 @@ export default function TelaConquistas() {
       {exibir.mostraMetricas ? (
         <Card titulo="Marcos">
           <View style={styles.marcos}>
-            {MARCOS_DIAS.map((m) => <Marco key={m} dias={m} atingido={dias >= m} />)}
+            {dados.marcos.map((m) => <Marco key={m} dias={m} atingido={dias >= m} />)}
           </View>
         </Card>
       ) : null}
 
       <Card titulo="Medalhas e conquistas">
-        {MEDALHAS.map((m) => {
+        {dados.medalhas.map((m) => {
           const obtida = medalhasObtidas.has(m.nome);
           if (!obtida && !exibir.mostraMetricas) return null; // modo cego: só as já obtidas
           return (
@@ -130,10 +129,10 @@ export default function TelaConquistas() {
         {manutencoes.length === 0 && exibir.mostraMetricas ? (
           <LinhaMedalha
             nome="Conquista de manutenção"
-            detalhe={`Manutenção · +${INTERVALO_MANUTENCAO} dias após ${ULTIMA_MEDALHA}`}
+            detalhe={`Manutenção · +${dados.intervaloManutencao} dias após ${ultimaMedalha}`}
             cor={cores.inativo}
             icone="star"
-            direita={`A partir de ${ULTIMA_MEDALHA + INTERVALO_MANUTENCAO}d`}
+            direita={`A partir de ${ultimaMedalha + dados.intervaloManutencao}d`}
             ultima
           />
         ) : null}

@@ -13,7 +13,6 @@ import Link from './components/Link';
 import Interruptor from './components/Interruptor';
 import { GerenciarConta } from '../controller/GerenciarConta';
 import { useSessao } from './SessaoContext';
-import { firebaseConfigurado } from '../services/firebase';
 import { cores } from '../theme/cores';
 
 // Executa uma ação do controller mostrando "aguarde" e o erro, se houver
@@ -34,7 +33,7 @@ function useAcao() {
 }
 
 function AvisoFirebase() {
-  if (firebaseConfigurado) return null;
+  if (GerenciarConta.nuvemConfigurada) return null;
   return (
     <Card variante="info" icone="warning-outline" titulo="Configuração">
       <Texto cor={cores.perigo}>Firebase não configurado: preencha o arquivo .env (TUTORIAL.md, seção 4).</Texto>
@@ -45,9 +44,15 @@ function AvisoFirebase() {
 function Entrar({ irPara }) {
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  const { recarregarJornada } = useSessao();
   const [ocupado, executar] = useAcao();
-  // Depois do login o Firebase avisa a sessão (onAuthStateChanged) e a navegação muda sozinha
-  const entrar = () => executar(() => GerenciarConta.fazerLogin(email, senha), 'Não foi possível entrar');
+  // Depois do login o Firebase avisa a sessão (onAuthStateChanged) e a navegação muda sozinha.
+  // Em aparelho novo o histórico é baixado da nuvem; por isso a jornada é relida no fim.
+  const entrar = () =>
+    executar(async () => {
+      const usuario = await GerenciarConta.fazerLogin(email, senha);
+      await recarregarJornada(usuario);
+    }, 'Não foi possível entrar');
 
   return (
     <>

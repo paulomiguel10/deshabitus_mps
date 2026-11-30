@@ -4,17 +4,21 @@
 //              participa (1..* — 0..*) E-Desafio · cria (0..1 — 0..*) E-Desafio · autor (1 — 0..*) E-Mensagem
 // ATENÇÃO (RNF04 / ADR-005): o atributo senha NÃO é gravado no SQLite nem no Firestore.
 // Ela vai só para o Firebase Authentication, que guarda o hash.
-import { deleteUser, sendPasswordResetEmail, signInWithEmailAndPassword, updateProfile, verifyBeforeUpdateEmail } from 'firebase/auth';
+import {
+  createUserWithEmailAndPassword, deleteUser, sendPasswordResetEmail, signInWithEmailAndPassword,
+  updateProfile, verifyBeforeUpdateEmail,
+} from 'firebase/auth';
 import { pendente } from '../utils/pendente';
 import { buscarUm, emTransacao, executar, paraBoolean } from '../database/banco';
 import { Jornada } from './Jornada';
 import { Habito } from './Habito';
 import { ModoDesabituacao } from './enums';
 import { novoId } from '../utils/ids';
-import { hoje } from '../utils/datas';
+import { agora, hoje } from '../utils/datas';
 import { gravarUsuarioLocal } from '../database/consultas';
 import { auth, traduzirErroFirebase } from '../services/firebase';
 import { apagarDadosDoUsuario } from '../services/nuvem';
+import { restaurarDaNuvem } from '../services/sincronizacao';
 import { ErroNegocio } from '../utils/erros';
 
 const deLinha = (linha) =>
@@ -35,6 +39,28 @@ export class Usuario {
     this.notificacoesAtivas = notificacoesAtivas;   // boolean
   }
 
+  // + cadastrar(nome : char, email : char, senha : char) : E-Usuario
+  // LACUNA NO DIAGRAMA (incluir no Astah): o DC-ENTIDADE não tinha operação para criar o usuário.
+  // Cria a conta no Firebase Auth (e-mail único no servidor – RN01; senha com hash – RNF04)
+  // e grava o usuário no aparelho com a data do aceite (RN03).
+  static async cadastrar(nome, email, senha) {
+    try {
+      const { user } = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), senha);
+      await updateProfile(user, { displayName: nome.trim() });
+      const usuario = new Usuario({
+        id: user.uid,
+        nome: nome.trim(),
+        email: user.email,
+        aceiteTermos: true,
+        dataAceiteTermos: agora(), // RN03: data do aceite
+      });
+      await gravarUsuarioLocal(usuario);
+      return usuario;
+    } catch (erro) {
+      throw new ErroNegocio(traduzirErroFirebase(erro));
+    }
+  }
+
   // + existeEmail(email : char) : boolean
   // Verifica no aparelho. A unicidade em todo o sistema (RN01) é garantida pelo Firebase Auth no cadastro.
   static async existeEmail(email) {
@@ -48,7 +74,7 @@ export class Usuario {
       const local = await Usuario.buscarPorEmail(user.email);
       const usuario = local ?? new Usuario({ id: user.uid, nome: user.displayName ?? '', email: user.email });
       await gravarUsuarioLocal(usuario); // 1º login neste aparelho
-      // TODO (Fase 5): em aparelho novo, baixar o histórico do Firestore (RF01: nada se perde)
+      await restaurarDaNuvem(usuario);   // aparelho novo: baixa o histórico do Firestore (RNF010)
       return usuario;
     } catch (erro) {
       throw new ErroNegocio(traduzirErroFirebase(erro));
@@ -95,6 +121,13 @@ export class Usuario {
     } catch (erro) {
       throw new ErroNegocio(traduzirErroFirebase(erro));
     }
+  }
+
+  // + obterJornadaAtiva() : E-Jornada  (null se não houver)
+  // LACUNA NO DIAGRAMA (incluir no Astah): só existia possuiJornadaAtiva() : boolean.
+  async obterJornadaAtiva() {
+    const linha = await buscarUm('SELECT * FROM jornada WHERE usuarioId = ? AND ativa = 1', this.id);
+    return linha ? new Jornada({ ...linha, ativa: paraBoolean(linha.ativa) }) : null;
   }
 
   // + possuiJornadaAtiva() : boolean  (RN05)

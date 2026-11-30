@@ -10,10 +10,11 @@ import { ModoDesabituacao, Resultado, TipoConquista } from './enums';
 import { Habito } from './Habito';
 import { Gatilho } from './Gatilho';
 import { CheckInEsforco } from './CheckInEsforco';
+import { RegistroTentacao } from './RegistroTentacao';
 import { Conquista } from './Conquista';
 import { MARCOS_DIAS, MEDALHAS, INTERVALO_MANUTENCAO, NIVEL_ESFORCO } from './regras';
-import { pendente } from '../utils/pendente';
 import { buscarTodos, buscarUm, executar, paraBoolean } from '../database/banco';
+import { enviarDocumento } from '../services/nuvem';
 import { ErroNegocio } from '../utils/erros';
 import { novoId } from '../utils/ids';
 import { agora, diasEntre, hoje, paraDate } from '../utils/datas';
@@ -119,8 +120,33 @@ export class Jornada {
     return new Gatilho({ id: maior.id, descricao: maior.descricao });
   }
 
-  // + sincronizarPendentes() : void  (RN029) — Fase 5
-  sincronizarPendentes() { return pendente('Jornada.sincronizarPendentes'); }
+  // + sincronizarPendentes() : void  (RN029, ADR-008)
+  // Envia ao Firestore o estado da jornada, do hábito e das conquistas e os registros e check-ins
+  // ainda não sincronizados. O id gerado no aparelho vira o id do documento: reenviar não duplica,
+  // e a data e a hora originais são mantidas. Só marca como sincronizado depois do envio.
+  async sincronizarPendentes() {
+    const uid = this.usuarioId;
+    const jornada = await buscarUm('SELECT * FROM jornada WHERE id = ?', this.id); // estado atual
+    if (!jornada) return { registros: 0, checkIns: 0 };
+    await enviarDocumento(uid, 'jornada', this.id, jornada);
+    const habito = await buscarUm('SELECT * FROM habito WHERE jornadaId = ?', this.id);
+    if (habito) await enviarDocumento(uid, 'habito', habito.id, habito);
+    for (const conquista of await buscarTodos('SELECT * FROM conquista WHERE jornadaId = ?', this.id)) {
+      await enviarDocumento(uid, 'conquista', conquista.id, conquista);
+    }
+
+    const registros = await buscarTodos('SELECT * FROM registroTentacao WHERE jornadaId = ? AND sincronizado = 0', this.id);
+    for (const linha of registros) {
+      await enviarDocumento(uid, 'registroTentacao', linha.id, linha);
+      await new RegistroTentacao(linha).marcarSincronizado();
+    }
+    const checkIns = await buscarTodos('SELECT * FROM checkInEsforco WHERE jornadaId = ? AND sincronizado = 0', this.id);
+    for (const linha of checkIns) {
+      await enviarDocumento(uid, 'checkInEsforco', linha.id, linha);
+      await new CheckInEsforco(linha).marcarSincronizado();
+    }
+    return { registros: registros.length, checkIns: checkIns.length };
+  }
 
   // + recomecar() : void  (RN019: contagem e marcos voltam ao início; histórico e medalhas ficam – RN024)
   async recomecar() {

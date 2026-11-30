@@ -1,7 +1,7 @@
 // E-RegistroTentacao (DC-ENTIDADE) — parte da E-Jornada: registra (Jornada 1 ◆ 0..*)
 // {RN015: dataHora <= agora} {RN016: gatilho OU motivoLivre, ambos opcionais}
 // {RN029: criado com sincronizado = false}
-import { pendente } from '../utils/pendente';
+import { executar } from '../database/banco';
 
 export class RegistroTentacao {
   constructor({ id, jornadaId, gatilhoId = null, dataHora, resultado, motivoLivre = null,
@@ -17,5 +17,9 @@ export class RegistroTentacao {
   }
 
   // + marcarSincronizado() : void
-  marcarSincronizado() { return pendente('RegistroTentacao.marcarSincronizado'); }
+  // Chamada por E-Jornada.sincronizarPendentes() depois que o Firestore confirmou o envio (RN029)
+  async marcarSincronizado() {
+    await executar('UPDATE registroTentacao SET sincronizado = 1 WHERE id = ?', this.id);
+    this.sincronizado = true;
+  }
 }

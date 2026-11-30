@@ -1,13 +1,11 @@
 // C-GerenciarConta — UC01 Gerenciar conta e perfil (VCP01)
 // Controller: recebe as ações da F-TelaConta e aplica as regras usando o E-Usuario.
 // Cadastro, login, recuperação de senha, alteração e exclusão exigem internet (RNF10).
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { Usuario } from '../model/Usuario';
-import { gravarUsuarioLocal } from '../database/consultas';
-import { auth, firebaseConfigurado, traduzirErroFirebase } from '../services/firebase';
+import { firebaseConfigurado } from '../services/firebase';
 import { verificarConexao } from '../services/conexao';
+import { carregarUsuarioLogado, observarSessao } from '../services/sessao';
 import { ErroNegocio } from '../utils/erros';
-import { agora } from '../utils/datas';
 
 const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -28,6 +26,12 @@ function validarNomeEmail(nome, email) {
 export const GerenciarConta = {
   verificarConexao,
 
+  // Sessão (apoio para a View não acessar Firebase nem banco): quem está logado e a jornada ativa
+  nuvemConfigurada: firebaseConfigurado,
+  observarSessao,
+  carregarUsuarioLogado,
+  obterJornadaAtiva: (usuario) => (usuario ? usuario.obterJornadaAtiva() : Promise.resolve(null)),
+
   // cadastrarConta(nome, email, senha, aceiteTermos) : E-Usuario
   async cadastrarConta(nome, email, senha, aceiteTermos) {
     validarNomeEmail(nome, email);
@@ -36,21 +40,7 @@ export const GerenciarConta = {
     await exigirConexao('O cadastro');
     if (await Usuario.existeEmail(email)) throw new ErroNegocio('Este e-mail já tem uma conta.'); // RN01
 
-    try {
-      const { user } = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), senha); // RN01 no servidor
-      await updateProfile(user, { displayName: nome.trim() });
-      const usuario = new Usuario({
-        id: user.uid,
-        nome: nome.trim(),
-        email: user.email,
-        aceiteTermos: true,
-        dataAceiteTermos: agora(), // RN03: data do aceite
-      });
-      await gravarUsuarioLocal(usuario);
-      return usuario;
-    } catch (erro) {
-      throw new ErroNegocio(traduzirErroFirebase(erro));
-    }
+    return Usuario.cadastrar(nome, email, senha); // RN01 no servidor, RN03 com a data do aceite
   },
 
   // fazerLogin(email, senha) : E-Usuario

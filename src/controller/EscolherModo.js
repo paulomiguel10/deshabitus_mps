@@ -4,6 +4,7 @@
 //   - sozinho, pela F-TelaOpcoesJornada: troca o modo da jornada ativa (E-Jornada 0..1)
 import { ModoDesabituacao } from '../model/enums';
 import { ErroNegocio } from '../utils/erros';
+import { eventBus, EVENTOS } from '../events/eventBus';
 
 export const EscolherModo = {
   // iniciarEscolhaModo(jornada?) : ModoDesabituacao — o modo que a tela deve mostrar marcado
@@ -14,6 +15,9 @@ export const EscolherModo = {
   // escolherModo(modo, jornada?) : void
   async escolherModo(modo, jornada = null) {
     if (!Object.values(ModoDesabituacao).includes(modo)) throw new ErroNegocio('Escolha o modo padrão ou o modo cego.');
-    if (jornada) await jornada.alternarModo(modo); // RN09 / RN010
+    if (jornada) {
+      await jornada.alternarModo(modo); // RN09 / RN010
+      eventBus.emit(EVENTOS.MODO_ALTERADO, { usuarioId: jornada.usuarioId, modo }); // ADR-009
+    }
   },
 };

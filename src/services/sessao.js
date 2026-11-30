@@ -1,10 +1,10 @@
 // Sessão do usuário (infraestrutura, como o firebase.js): quem está logado e qual a jornada ativa.
-// Não é caso de uso do diagrama; existe para a camada View não acessar banco nem Firebase direto.
+// Não é caso de uso do diagrama. A View chega aqui só pelo C-GerenciarConta.
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, firebaseConfigurado } from './firebase';
 import { Usuario } from '../model/Usuario';
 import { buscarUm, paraBoolean } from '../database/banco';
-import { carregarJornadaAtiva, gravarUsuarioLocal } from '../database/consultas';
+import { gravarUsuarioLocal } from '../database/consultas';
 
 // Monta o E-Usuario a partir do Firebase Auth + dados do aparelho
 async function montarUsuario(usuarioFirebase) {
@@ -34,4 +34,3 @@ export async function carregarUsuarioLogado() {
   return auth?.currentUser ? montarUsuario(auth.currentUser) : null;
 }
 
-export const carregarJornada = (usuario) => (usuario ? carregarJornadaAtiva(usuario.id) : Promise.resolve(null));

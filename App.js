@@ -1,4 +1,4 @@
-// Ponto de entrada: carrega a fonte e abre o banco local (SQLite) -> sessão -> navegação
+// Ponto de entrada: carrega a fonte e abre o banco local (SQLite) -> sincronização -> sessão -> navegação
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import {
@@ -15,6 +15,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { iniciarBanco } from './src/database/banco';
 import { Gatilho } from './src/model/Gatilho';
 import { firebaseConfigurado } from './src/services/firebase';
+import { iniciarSincronizacao } from './src/services/sincronizacao';
 import { SessaoProvider } from './src/view/SessaoContext';
 import AppNavigator from './src/navigation/AppNavigator';
 import { cores } from './src/theme/cores';
@@ -46,6 +47,9 @@ export default function App() {
       }
     })();
   }, []);
+
+  // Fase 5: sincronização automática SQLite -> Firestore (ADR-008), ligada depois que o banco abre
+  useEffect(() => (bancoPronto ? iniciarSincronizacao() : undefined), [bancoPronto]);
 
   if (!bancoPronto || !fontePronta) {
     return (

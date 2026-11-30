@@ -87,6 +87,27 @@ Implementar = trocar esse `pendente(...)` pelo código. Procure `TODO` e `penden
 7. **Visual:** use os componentes de `src/view/components` (`Texto` no lugar de `Text`) e as cores de `src/theme/cores.js`. Nada de cor solta na tela.
 8. **Git:** uma branch por caso de uso (`uc06-registrar-gatilho`), `npm run lint` antes do commit, Pull Request para a `main`.
 
+## Sincronização com a nuvem (ADR-003, ADR-004, ADR-008, RN029)
+
+O SQLite é o banco principal; o Firestore guarda uma cópia (backup e troca de aparelho).
+
+1. Toda tela grava primeiro no SQLite. Registros e check-ins nascem com `sincronizado = 0`.
+2. Os controllers publicam eventos no `eventBus` (ADR-009): `REGISTRO_CRIADO`, `JORNADA_REINICIADA`, `MODO_ALTERADO`...
+3. `services/sincronizacao.js` assina esses eventos e a volta da internet (NetInfo) e chama `E-Jornada.sincronizarPendentes()`, que envia para `usuarios/{uid}/{tabela}/{id}` e chama `marcarSincronizado()`.
+4. O id (UUID) do aparelho é o id do documento: reenviar não duplica, e a data e a hora originais são mantidas.
+5. No primeiro login em outro aparelho, `E-Usuario.autenticar()` baixa a cópia da nuvem (`restaurarDaNuvem`).
+
+Testes: `teste-sync` (Firestore simulado) cobre offline, volta da internet, falha de rede, não duplicar e restaurar.
+
+## Lacunas do diagrama (incluir no Astah)
+
+| Classe | Operação usada no código | Por quê |
+| --- | --- | --- |
+| E-Usuario | `+ cadastrar(nome, email, senha) : E-Usuario` | Não havia operação para criar o usuário |
+| E-Usuario | `+ obterJornadaAtiva() : E-Jornada` | Só existia `possuiJornadaAtiva() : boolean` |
+| E-Usuario | `+ sairDaConta() : void` | Ainda não implementada |
+| E-Jornada | contagem de registros por gatilho | Necessária para o gráfico do RF06 |
+
 ## Como o DC-ENTIDADE virou código e banco
 
 | No diagrama | No código / SQLite |
