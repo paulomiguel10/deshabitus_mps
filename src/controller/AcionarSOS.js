@@ -4,6 +4,9 @@
 import { Resultado } from '../model/enums';
 import { ErroNegocio } from '../utils/erros';
 
+// A View recebe as constantes do diagrama pelo controller (MVC: F- fala só com C-)
+export { Resultado };
+
 // TODO (equipe): revisar as frases de foco e o tempo de espera com o conteúdo do Figma
 const FRASES_FOCO = [
   'Essa vontade vai passar. Respire com calma.',

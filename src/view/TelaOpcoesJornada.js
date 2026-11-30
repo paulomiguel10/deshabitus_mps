@@ -10,8 +10,7 @@ import Botao from './components/Botao';
 import Card from './components/Card';
 import CartaoOpcao from './components/CartaoOpcao';
 import { CadastrarHabito } from '../controller/CadastrarHabito';
-import { EscolherModo } from '../controller/EscolherModo';
-import { ModoDesabituacao } from '../model/enums';
+import { EscolherModo, ModoDesabituacao } from '../controller/EscolherModo';
 import { useSessao } from './SessaoContext';
 
 const MODOS = [

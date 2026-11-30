@@ -98,26 +98,35 @@ export class Jornada {
     );
   }
 
-  // + obterGatilhoMaisFrequente(inicio : int, fim : int) : E-Gatilho
-  // {RN020: só destaca a partir de 3 registros no período} {RN017: motivo livre conta como "Outro"}
-  async obterGatilhoMaisFrequente(inicio, fim) {
+  // + obterContagemGatilhos(inicio : int, fim : int) : { id, descricao, total }[]  (RF06: gráfico)
+  // LACUNA NO DIAGRAMA (incluir no Astah): base do gráfico dos gatilhos mais frequentes.
+  // Conta os registros com motivo no período, do mais frequente para o menos frequente.
+  // {RN017: motivo escrito livremente entra em "Outro"} Registros sem motivo não entram (RN016).
+  async obterContagemGatilhos(inicio, fim) {
     const linhas = await buscarTodos(
       `SELECT r.dataHora, r.gatilhoId, g.descricao FROM registroTentacao r
        LEFT JOIN gatilho g ON g.id = r.gatilhoId
        WHERE r.jornadaId = ? AND (r.gatilhoId IS NOT NULL OR r.motivoLivre IS NOT NULL)`,
       this.id
     );
-    const doPeriodo = linhas.filter((l) => diaDe(l.dataHora) >= inicio && diaDe(l.dataHora) <= fim);
-    if (doPeriodo.length < 3) return null;
     const contagem = new Map();
-    for (const l of doPeriodo) {
+    for (const l of linhas) {
+      if (diaDe(l.dataHora) < inicio || diaDe(l.dataHora) > fim) continue;
       const chave = l.gatilhoId ?? 'outro';
       const atual = contagem.get(chave) ?? { id: l.gatilhoId, descricao: l.descricao ?? 'Outro', total: 0 };
       atual.total += 1;
       contagem.set(chave, atual);
     }
-    const maior = [...contagem.values()].sort((a, b) => b.total - a.total)[0];
-    return new Gatilho({ id: maior.id, descricao: maior.descricao });
+    return [...contagem.values()].sort((a, b) => b.total - a.total || a.descricao.localeCompare(b.descricao));
+  }
+
+  // + obterGatilhoMaisFrequente(inicio : int, fim : int) : E-Gatilho
+  // {RN020: só destaca a partir de 3 registros no período} {RN017: motivo livre conta como "Outro"}
+  async obterGatilhoMaisFrequente(inicio, fim) {
+    const contagem = await this.obterContagemGatilhos(inicio, fim);
+    const total = contagem.reduce((soma, g) => soma + g.total, 0);
+    if (total < 3) return null;
+    return new Gatilho({ id: contagem[0].id, descricao: contagem[0].descricao });
   }
 
   // + sincronizarPendentes() : void  (RN029, ADR-008)

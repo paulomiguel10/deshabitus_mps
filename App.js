@@ -17,6 +17,7 @@ import { iniciarBanco } from './src/database/banco';
 import { Gatilho } from './src/model/Gatilho';
 import { firebaseConfigurado } from './src/services/firebase';
 import { iniciarSincronizacao } from './src/services/sincronizacao';
+import { GerenciarDesafios } from './src/controller/GerenciarDesafios';
 import { SessaoProvider, useSessao } from './src/view/SessaoContext';
 import Abertura from './src/view/components/Abertura';
 import AppNavigator from './src/navigation/AppNavigator';
@@ -107,6 +108,9 @@ export default function App() {
 
   // Fase 5: sincronização automática SQLite -> Firestore (ADR-008), ligada depois que o banco abre
   useEffect(() => (bancoPronto ? iniciarSincronizacao() : undefined), [bancoPronto]);
+
+  // ADR-009: o módulo de desafios assina os eventos que mudam os dias de progresso
+  useEffect(() => (bancoPronto ? GerenciarDesafios.acompanharEventos() : undefined), [bancoPronto]);
 
   // Erro ao abrir o banco: tira a abertura nativa para a mensagem aparecer
   useEffect(() => { if (erro) SplashScreen.hideAsync().catch(() => {}); }, [erro]);

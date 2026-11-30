@@ -6,6 +6,9 @@ import { agora, hoje } from '../utils/datas';
 import { verificarConexao } from '../services/conexao';
 import { eventBus, EVENTOS } from '../events/eventBus';
 
+// A View recebe as constantes do diagrama pelo controller (MVC: F- fala só com C-)
+export { Resultado };
+
 let rascunho = {};
 
 export const RegistrarGatilho = {
@@ -58,5 +61,19 @@ export const RegistrarGatilho = {
   // obterGatilhoMaisFrequente(jornada) : E-Gatilho | null (RN020: a partir de 3 registros)
   obterGatilhoMaisFrequente(jornada) {
     return jornada.obterGatilhoMaisFrequente(jornada.dataInicio, hoje());
+  },
+
+  // obterContagemGatilhos(jornada) : { modo, total, itens, maisFrequente } — dados do gráfico (RF06)
+  // LACUNA NO DIAGRAMA (incluir no Astah). Período: desde o início da jornada.
+  async obterContagemGatilhos(jornada) {
+    const itens = await jornada.obterContagemGatilhos(jornada.dataInicio, hoje());
+    const total = itens.reduce((soma, g) => soma + g.total, 0);
+    const maisFrequente = await this.obterGatilhoMaisFrequente(jornada); // RN020: só com 3+ registros
+    return {
+      modo: jornada.obterModo(), // RN09: no modo cego, sem números
+      total,
+      itens,
+      maisFrequente: maisFrequente?.descricao ?? null,
+    };
   },
 };

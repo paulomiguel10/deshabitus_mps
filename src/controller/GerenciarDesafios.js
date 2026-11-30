@@ -9,6 +9,8 @@ import { firebaseConfigurado } from '../services/firebase';
 import {
   contarParticipantes, listarConvitesRecebidos, listarDesafiosDoUsuario, ouvirMensagens, ouvirParticipantes,
 } from '../services/desafiosNuvem';
+import { carregarUsuarioLogado } from '../services/sessao';
+import { eventBus, EVENTOS } from '../events/eventBus';
 import { ErroNegocio } from '../utils/erros';
 import { ModoDesabituacao } from '../model/enums';
 
@@ -32,6 +34,32 @@ async function tentar(acao, mensagem) {
 export const GerenciarDesafios = {
   // verificarConexao() : boolean
   verificarConexao,
+
+  // acompanharEventos() : função que desliga — LACUNA NO DIAGRAMA (ADR-009)
+  // O módulo de desafios assina os eventos que mudam os dias de progresso, sem que
+  // C-CadastrarHabito, C-RegistrarGatilho ou C-EncerrarJornada precisem conhecê-lo.
+  acompanharEventos() {
+    if (!firebaseConfigurado) return () => {};
+    const eventos = [EVENTOS.HABITO_CADASTRADO, EVENTOS.JORNADA_REINICIADA, EVENTOS.JORNADA_ENCERRADA];
+    const cancelar = eventos.map((e) => eventBus.on(e, () => { GerenciarDesafios.atualizarProgressoNosDesafios(); }));
+    return () => cancelar.forEach((c) => c());
+  },
+
+  // atualizarProgressoNosDesafios() : void — LACUNA NO DIAGRAMA (ADR-009)
+  // Publica os dias de progresso em cada desafio do usuário (RN012: só os dias).
+  // Sem internet não faz nada: o progresso é atualizado ao abrir o desafio (consultarGrupo).
+  async atualizarProgressoNosDesafios() {
+    try {
+      if (!(await verificarConexao())) return;
+      const usuario = await carregarUsuarioLogado();
+      if (!usuario) return;
+      for (const d of await listarDesafiosDoUsuario(usuario.id)) {
+        await new Desafio({ id: d.id, nome: d.nome }).atualizarMeuProgresso(usuario);
+      }
+    } catch (erro) {
+      console.warn('[desafios] progresso não atualizado:', erro?.code ?? erro?.message ?? erro); // nunca atrapalha o registro
+    }
+  },
 
   // acessarDesafios(usuario) : { convites, desafios } — convites pendentes e desafios de que participa
   async acessarDesafios(usuario) {

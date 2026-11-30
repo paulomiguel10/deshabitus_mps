@@ -6,6 +6,9 @@ import { ModoDesabituacao } from '../model/enums';
 import { ErroNegocio } from '../utils/erros';
 import { eventBus, EVENTOS } from '../events/eventBus';
 
+// A View recebe as constantes do diagrama pelo controller (MVC: F- fala só com C-)
+export { ModoDesabituacao };
+
 export const EscolherModo = {
   // iniciarEscolhaModo(jornada?) : ModoDesabituacao — o modo que a tela deve mostrar marcado
   iniciarEscolhaModo(jornada = null) {

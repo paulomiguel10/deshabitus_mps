@@ -10,8 +10,7 @@ import Texto from './components/Texto';
 import Botao from './components/Botao';
 import Link from './components/Link';
 import Logo from './components/Logo';
-import { AcionarSOS } from '../controller/AcionarSOS';
-import { Resultado } from '../model/enums';
+import { AcionarSOS, Resultado } from '../controller/AcionarSOS';
 import { cores, fontes } from '../theme/cores';
 
 export default function TelaSOS({ navigation }) {

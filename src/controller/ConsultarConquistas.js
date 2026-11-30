@@ -1,6 +1,9 @@
 // C-ConsultarConquistas — UC10 Consultar medalhas e conquistas (VCP08: E-Jornada -> E-Conquista)
 import { INTERVALO_MANUTENCAO, MARCOS_DIAS, MEDALHAS } from '../model/regras';
 
+// A View recebe as constantes do diagrama pelo controller (MVC: F- fala só com C-)
+export { TipoConquista } from '../model/enums';
+
 export const ConsultarConquistas = {
   // consultarConquistas(jornada) : { modo, diasConsecutivos, marcoAtingido, proximoMarco, conquistas,
   //                                 marcos, medalhas, intervaloManutencao }

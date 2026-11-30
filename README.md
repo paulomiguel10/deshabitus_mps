@@ -43,7 +43,7 @@ Comandos úteis:
 | `@expo-google-fonts/inter` + `expo-font` | Fonte Inter do protótipo (Figma) | – |
 | `eslint` + `eslint-config-expo` | Padrão de código | – |
 
-**Widgets (RF07)** ainda não têm biblioteca: exigem código nativo e não rodam no Expo Go. Decidir quando o RF07 for implementado (prioridade Baixa).
+**Widgets (RF07 / UC07) ficaram fora do MVP.** Exigem código nativo e build de desenvolvimento (EAS), não rodam no Expo Go, e o RF07 tem prioridade Baixa. As classes `C-UsarWidgets` e `F-Widget` continuam no código, iguais ao diagrama, prontas para a próxima versão.
 
 ## Firebase
 
@@ -74,12 +74,12 @@ src/
 ├── theme/ utils/         Tokens do design system (cores do Figma, fonte Inter), datas, IDs
 ```
 
-Cada método do diagrama já existe no arquivo da classe e chama `pendente('Classe.metodo')`.
-Implementar = trocar esse `pendente(...)` pelo código. Procure `TODO` e `pendente(` para ver o que falta.
+Cada método do diagrama existe no arquivo da sua classe. Só o `C-UsarWidgets` (UC07, fora do MVP) ainda chama `pendente(...)`.
+Os `TODO (equipe)` que sobraram são revisão de texto: frases do SOS e mensagens das notificações.
 
 ### Regras da equipe
 
-1. **Fluxo:** tela (F-) → controller (C-) → entidade (E-) → SQLite. A tela nunca escreve SQL.
+1. **Fluxo:** tela (F-) → controller (C-) → entidade (E-) → SQLite. A tela nunca escreve SQL e só importa controllers: até as constantes do diagrama (`Resultado`, `ModoDesabituacao`, `TipoConquista`) chegam pelo controller do seu VCP. As exceções são de apresentação: componentes, tema, datas e a strategy de exibição (ADR-010).
 2. **Regra de negócio** fica no controller ou na entidade, com o número da RN em comentário (`// RN21`).
 3. **Não crie classe, atributo ou tela fora do diagrama.** Se precisar, atualize o Astah e o documento primeiro.
 4. **Números de progresso passam pela strategy** (`obterModoExibicao(modo)`), senão o modo cego vaza (RN09).
@@ -106,14 +106,27 @@ Testes: `teste-sync` (Firestore simulado) cobre offline, volta da internet, falh
 | --- | --- | --- |
 | E-Usuario | `+ cadastrar(nome, email, senha) : E-Usuario` | Não havia operação para criar o usuário |
 | E-Usuario | `+ obterJornadaAtiva() : E-Jornada` | Só existia `possuiJornadaAtiva() : boolean` |
-| E-Usuario | `+ sairDaConta() : void` | Ainda não implementada |
-| E-Jornada | contagem de registros por gatilho | Necessária para o gráfico do RF06 |
+| E-Jornada | `+ obterContagemGatilhos(inicio, fim) : {id, descricao, total}[]` | Base do gráfico do RF06; `obterGatilhoMaisFrequente` passou a usá-la |
+| C-RegistrarGatilho | `obterContagemGatilhos(jornada)` | Entrega à tela os dados do gráfico, o destaque (RN020) e o modo (RN09) |
 | C-GerenciarDesafios / E-Convite | `recusarConvite()` / `recusar()` | O Figma tem o botão "Recusar"; o StatusConvite só tem PENDENTE e ACEITO, então recusar apaga o convite |
 | E-Desafio | `atualizarMeuProgresso(usuario)` | Atualiza os dias de progresso do usuário no grupo ao abrir o desafio |
 | E-Desafio | `obterProgresso()` devolve a lista de participantes com os dias (no diagrama: int) | É o que o grupo vê (RN012) |
 | E-Desafio | `aceitarConvite(convite, usuario)` | Precisa saber quem está entrando |
 | E-Mensagem | atributos `autorNome` e `dataHora` | Mostrar o mural em ordem e com o nome |
 | E-Convite | convidado guardado pelo e-mail (`convidadoEmail`) | Não há lista pública de usuários (RN02) |
+| E-Convite | `paraNuvem()` | Monta o documento do convite gravado no Firestore |
+| C-GerenciarDesafios | `acompanharEventos()` e `atualizarProgressoNosDesafios()` | ADR-009: o módulo de desafios assina os eventos que mudam os dias (hábito cadastrado, recomeço, encerramento) |
+| C-GerenciarConta | `observarSessao()`, `carregarUsuarioLogado()`, `nuvemConfigurada` | A F-TelaConta e a sessão só falam com o controller (MVC); a View não acessa o Firebase |
+| C-ConfigurarNotificacoes | `textoNeutro(indice)`, `possuiPermissao()`, `abrirConfiguracoesDoCelular()` | Prévia do texto neutro (RN026) e aviso quando a permissão foi negada no celular (RN025) |
+
+## Gráfico de gatilhos (RF06)
+
+Fica no topo da tela "O que aconteceu?" (F-TelaRegistroGatilhos), com os dados desde o início da jornada.
+
+- Barras horizontais com os 5 gatilhos mais frequentes, do maior para o menor.
+- Motivo escrito livremente entra como "Outro" (RN017); registros sem motivo não entram (RN016).
+- O destaque (barra verde-limão e "O mais frequente é…") só aparece com 3 ou mais registros (RN020).
+- No modo cego as barras continuam, mas os números somem (RN09).
 
 ## Notificações motivacionais (UC08)
 
@@ -132,6 +145,7 @@ Só no Firestore e só com internet. Estrutura e regras em `firestore.rules` (pu
 - `convites/{desafioId}_{email}` — só quem participa convida, e só entra quem criou ou tem convite (RN011)
 - `usuarios/{uid}/desafios/{id}` — lista particular "meus desafios"
 - Ao excluir a conta, o usuário sai de todos os desafios, e as mensagens e os convites dele são apagados (RN04)
+- Os dias de progresso no grupo se atualizam sozinhos quando o usuário cadastra um hábito, recomeça ou encerra a jornada (eventos da ADR-009). Sem internet, atualizam ao abrir o desafio.
 
 ## Como o DC-ENTIDADE virou código e banco
 
@@ -147,6 +161,16 @@ Só no Firestore e só com internet. Estrutura e regras em `firestore.rules` (pu
 | E-Desafio, E-Convite, E-Mensagem | só no Firestore |
 | Notas RN no diagrama | comentário no topo da classe + regra no banco quando possível (RN05, RN021, RN024) |
 
+## Status do MVP
+
+| UC | Situação |
+|---|---|
+| UC01, UC02, UC03, UC05, UC06, UC08, UC09, UC10, UC11, UC12 | Implementados e testados |
+| UC04 Desafios em grupo | Implementado (precisa de internet e Firebase) |
+| UC07 Widgets | **Fora do MVP**: precisa de build nativo (EAS); classes mantidas conforme o diagrama |
+
+Testes de regras: 84 verificações (regras 27, sincronização 19, desafios 27, notificações 11).
+
 ## Mapa caso de uso → código (conforme os VCPs do Astah)
 
 | UC | VCP no Astah | Controle (C-) | Fronteira (F-) | Entidades (E-) |
@@ -157,7 +181,7 @@ Só no Firestore e só com internet. Estrutura e regras em `firestore.rules` (pu
 | UC04 Gerenciar desafios em grupo | VCP04 | `GerenciarDesafios` | `TelaDesafios` | Usuario, Desafio, Convite, Mensagem, Jornada |
 | UC05 Consultar economia e tempo poupado | VCP05 | `ConsultarEconomia` | `TelaEconomia` | Jornada, Habito |
 | UC06 Registrar gatilho e recaída | VCP11 | `RegistrarGatilho` | `TelaRegistroGatilhos` | Jornada, RegistroTentacao, Gatilho, Conquista |
-| UC07 Usar widgets de acompanhamento | VCP12 | `UsarWidgets` | `Widget` | Jornada, Habito |
+| UC07 Usar widgets de acompanhamento *(fora do MVP)* | VCP12 | `UsarWidgets` | `Widget` | Jornada, Habito |
 | UC08 Configurar notificações motivacionais | VCP06 | `ConfigurarNotificacoes` | `TelaConfiguracoes`, `Notificacao` | Usuario, Jornada, Habito |
 | UC09 Registrar check-in de esforço | VCP07 | `RegistrarCheckIn` | `TelaPercepcaoEsforco` | Jornada, CheckInEsforco |
 | UC10 Consultar medalhas e conquistas | VCP08 | `ConsultarConquistas` | `TelaConquistas` | Jornada, Conquista |

@@ -13,10 +13,10 @@ import Botao from './components/Botao';
 import Opcoes from './components/Opcoes';
 import Interruptor from './components/Interruptor';
 import Link from './components/Link';
-import { RegistrarGatilho } from '../controller/RegistrarGatilho';
-import { cores } from '../theme/cores';
-import { Resultado } from '../model/enums';
+import { RegistrarGatilho, Resultado } from '../controller/RegistrarGatilho';
+import { cores, fontes } from '../theme/cores';
 import { useSessao } from './SessaoContext';
+import { obterModoExibicao } from '../strategies/modoExibicao';
 
 const OUTRO = 'Outro (escrever)';
 const RESULTADOS = { Resisti: Resultado.RESISTIU, 'Recaí': Resultado.RECAIU };
@@ -26,7 +26,7 @@ const formatarDataHora = (ms) =>
 export default function TelaRegistroGatilhos({ navigation, route }) {
   const { usuario, jornada, recarregarJornada } = useSessao();
   const [gatilhos, setGatilhos] = useState([]);
-  const [maisFrequente, setMaisFrequente] = useState(null);
+  const [grafico, setGrafico] = useState(null); // RF06: contagem por gatilho
   const [dataHora, setDataHora] = useState(() => Date.now());
   const [seletor, setSeletor] = useState(null); // 'date' | 'time' | null
   const [escolha, setEscolha] = useState(null);
@@ -42,7 +42,7 @@ export default function TelaRegistroGatilhos({ navigation, route }) {
         const inicio = await RegistrarGatilho.iniciarRegistro(route.params?.resultado ?? null);
         setGatilhos(inicio.gatilhos);
         setDataHora(inicio.dataHora);
-        setMaisFrequente(await RegistrarGatilho.obterGatilhoMaisFrequente(jornada));
+        setGrafico(await RegistrarGatilho.obterContagemGatilhos(jornada));
       })();
     }, [jornada, route.params?.resultado])
   );
@@ -80,12 +80,8 @@ export default function TelaRegistroGatilhos({ navigation, route }) {
 
   return (
     <Tela comLogo titulo="O que aconteceu?" subtitulo="Registrar ajuda a entender seus gatilhos." centralizar>
-      {/* RN020: só aparece com 3 ou mais registros */}
-      {maisFrequente ? (
-        <Card titulo="Seu gatilho mais frequente">
-          <Texto variante="h2">{maisFrequente.descricao}</Texto>
-        </Card>
-      ) : null}
+      {/* RF06: gráfico dos gatilhos. RN020: destaque só com 3 ou mais registros */}
+      {grafico?.total ? <GraficoGatilhos dados={grafico} /> : null}
 
       <Card titulo="Quando foi">
         <CampoData
@@ -141,7 +137,57 @@ export default function TelaRegistroGatilhos({ navigation, route }) {
   );
 }
 
+// Gráfico de barras horizontais (RF06). No modo cego (RN09) as barras ficam, os números não.
+function GraficoGatilhos({ dados }) {
+  const exibir = obterModoExibicao(dados.modo);
+  const maior = dados.itens[0]?.total || 1;
+  const visiveis = dados.itens.slice(0, 5);
+  return (
+    <Card titulo="Seus gatilhos">
+      {dados.maisFrequente ? (
+        <Texto variante="corpo" style={styles.graficoResumo}>
+          O mais frequente é <Texto variante="corpo" style={styles.graficoNegrito}>{dados.maisFrequente}</Texto>.
+        </Texto>
+      ) : (
+        <Texto variante="legenda" style={styles.graficoResumo}>
+          Com 3 registros mostramos qual gatilho aparece mais.
+        </Texto>
+      )}
+      {visiveis.map((g, i) => {
+        const destaque = i === 0 && !!dados.maisFrequente;
+        return (
+          <View
+            key={g.id ?? 'outro'}
+            style={styles.graficoLinha}
+            accessible
+            accessibilityLabel={exibir.mostraMetricas ? `${g.descricao}: ${g.total} ${g.total === 1 ? 'registro' : 'registros'}` : g.descricao}
+          >
+            <View style={styles.graficoTopo}>
+              <Texto variante="corpo" style={destaque && styles.graficoNegrito} numberOfLines={1}>{g.descricao}</Texto>
+              {exibir.mostraMetricas ? <Texto variante="corpoForte">{g.total}</Texto> : null}
+            </View>
+            <View style={styles.graficoTrilho}>
+              <View
+                style={[
+                  styles.graficoBarra,
+                  { width: `${Math.max(8, (g.total / maior) * 100)}%`, backgroundColor: destaque ? cores.lima : cores.ceu },
+                ]}
+              />
+            </View>
+          </View>
+        );
+      })}
+    </Card>
+  );
+}
+
 const styles = StyleSheet.create({
+  graficoResumo: { marginBottom: 12, color: cores.textoSuave },
+  graficoNegrito: { fontFamily: fontes.negrito, color: cores.teal },
+  graficoLinha: { marginBottom: 12 },
+  graficoTopo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, gap: 8 },
+  graficoTrilho: { height: 12, borderRadius: 999, backgroundColor: cores.painel, overflow: 'hidden' },
+  graficoBarra: { height: '100%', borderRadius: 999 },
   secao: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
   flex: { flex: 1 },
 });

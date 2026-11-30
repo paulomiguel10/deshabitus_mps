@@ -10,9 +10,8 @@ import Tela from './components/Tela';
 import Texto from './components/Texto';
 import Card from './components/Card';
 import BarraProgresso from './components/BarraProgresso';
-import { ConsultarConquistas } from '../controller/ConsultarConquistas';
+import { ConsultarConquistas, TipoConquista } from '../controller/ConsultarConquistas';
 import { obterModoExibicao } from '../strategies/modoExibicao';
-import { TipoConquista } from '../model/enums';
 import { useSessao } from './SessaoContext';
 import { cores } from '../theme/cores';
 
