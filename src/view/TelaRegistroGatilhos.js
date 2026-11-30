@@ -96,7 +96,13 @@ export default function TelaRegistroGatilhos({ navigation, route }) {
         />
         <Link texto="Alterar data ou hora" onPress={() => setSeletor('date')} />
         {seletor ? (
-          <DateTimePicker value={new Date(dataHora)} mode={seletor} maximumDate={new Date()} onChange={aoEscolherData} />
+          <DateTimePicker
+            value={new Date(dataHora)}
+            mode={seletor}
+            maximumDate={new Date()} // RN015: nunca no futuro
+            onValueChange={aoEscolherData}
+            onDismiss={() => setSeletor(null)}
+          />
         ) : null}
       </Card>
 

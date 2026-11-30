@@ -39,6 +39,7 @@ Comandos úteis:
 | `react-native-gifted-charts` + `react-native-svg` + `expo-linear-gradient` | Gráficos de gatilhos, esforço semanal e economia | RN20, RF05, RF09 |
 | `@react-native-community/datetimepicker` | Escolher data de início e data/hora do registro | RN07, RN15 |
 | `@expo/vector-icons` | Ícones | – |
+| `expo-splash-screen` | Abertura com a marca (Tela Splash do Figma) | – |
 | `@expo-google-fonts/inter` + `expo-font` | Fonte Inter do protótipo (Figma) | – |
 | `eslint` + `eslint-config-expo` | Padrão de código | – |
 
@@ -113,6 +114,15 @@ Testes: `teste-sync` (Firestore simulado) cobre offline, volta da internet, falh
 | E-Desafio | `aceitarConvite(convite, usuario)` | Precisa saber quem está entrando |
 | E-Mensagem | atributos `autorNome` e `dataHora` | Mostrar o mural em ordem e com o nome |
 | E-Convite | convidado guardado pelo e-mail (`convidadoEmail`) | Não há lista pública de usuários (RN02) |
+
+## Notificações motivacionais (UC08)
+
+Locais, agendadas no aparelho com `expo-notifications` (ADR-004): funcionam sem internet e no Expo Go.
+
+- Só depois que o usuário autoriza; desligar cancela tudo na hora (RN025).
+- 14 mensagens por semana (uma por dia em cada horário de `HORARIOS_NOTIFICACAO`, em `model/regras.js`).
+- Texto sempre neutro: sem o nome do hábito e sem números (RN026, RNF05, RN09). Como o sistema não avisa se a tela estará bloqueada na hora da entrega, `aparelhoBloqueado()` considera sempre bloqueado.
+- As mensagens ficam em `C-ConfigurarNotificacoes` (`MENSAGENS`) para a equipe revisar.
 
 ## Desafios em grupo (UC04)
 

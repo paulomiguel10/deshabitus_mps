@@ -5,6 +5,7 @@ import { Usuario } from '../model/Usuario';
 import { firebaseConfigurado } from '../services/firebase';
 import { verificarConexao } from '../services/conexao';
 import { carregarUsuarioLogado, observarSessao } from '../services/sessao';
+import { cancelarTodas } from '../services/notificacoes';
 import { ErroNegocio } from '../utils/erros';
 
 const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -68,5 +69,6 @@ export const GerenciarConta = {
   async excluirConta(usuario) {
     await exigirConexao('A exclusão da conta');
     await usuario.excluirConta();
+    await cancelarTodas(); // RN04: não sobra notificação agendada da conta apagada
   },
 };

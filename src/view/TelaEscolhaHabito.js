@@ -60,10 +60,11 @@ export default function TelaEscolhaHabito({ navigation }) {
             value={data}
             mode="date"
             maximumDate={new Date()} // RN07: não pode ser futura
-            onChange={(_evento, escolhida) => {
+            onValueChange={(_evento, escolhida) => {
               setMostrarCalendario(Platform.OS === 'ios');
               if (escolhida) setData(escolhida);
             }}
+            onDismiss={() => setMostrarCalendario(false)}
           />
         ) : null}
       </Card>

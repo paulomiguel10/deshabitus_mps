@@ -1,6 +1,7 @@
 // Ponto de entrada: carrega a fonte e abre o banco local (SQLite) -> sincronização -> sessão -> navegação
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, StyleSheet, Text, View } from 'react-native';
+import * as SplashScreen from 'expo-splash-screen';
 import {
   useFonts,
   Inter_400Regular,
@@ -16,9 +17,65 @@ import { iniciarBanco } from './src/database/banco';
 import { Gatilho } from './src/model/Gatilho';
 import { firebaseConfigurado } from './src/services/firebase';
 import { iniciarSincronizacao } from './src/services/sincronizacao';
-import { SessaoProvider } from './src/view/SessaoContext';
+import { SessaoProvider, useSessao } from './src/view/SessaoContext';
+import Abertura from './src/view/components/Abertura';
 import AppNavigator from './src/navigation/AppNavigator';
 import { cores } from './src/theme/cores';
+
+// A abertura nativa (app.json) fica na tela até o banco e a fonte carregarem;
+// depois entra a <Abertura> (igual, com o gradiente do Figma) até a sessão ficar pronta.
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+const TEMPO_MINIMO_ABERTURA = 1500;        // ms na tela ao abrir o app
+const TEMPO_FORA_PARA_REABRIR = 60 * 1000; // volta a mostrar a abertura depois de 1 min fora do app
+const TEMPO_REABERTURA = 900;              // ms na tela ao voltar
+
+function Raiz() {
+  const { carregando } = useSessao();
+  const [mostrar, setMostrar] = useState(true);
+  const [tempoOk, setTempoOk] = useState(false);
+  const saiuEm = useRef(null);
+
+  const mostrarAbertura = useCallback((duracao) => {
+    setMostrar(true);
+    setTempoOk(false);
+    setTimeout(() => setTempoOk(true), duracao);
+  }, []);
+
+  // Ao abrir: a abertura já começa visível; só falta contar o tempo mínimo
+  useEffect(() => {
+    const t = setTimeout(() => setTempoOk(true), TEMPO_MINIMO_ABERTURA);
+    return () => clearTimeout(t);
+  }, []);
+
+  // "Reentrar": voltou para o app depois de um tempo em segundo plano
+  useEffect(() => {
+    const assinatura = AppState.addEventListener('change', (estado) => {
+      if (estado === 'background') saiuEm.current = Date.now();
+      if (estado === 'active' && saiuEm.current && Date.now() - saiuEm.current >= TEMPO_FORA_PARA_REABRIR) {
+        mostrarAbertura(TEMPO_REABERTURA);
+      }
+      if (estado === 'active') saiuEm.current = null;
+    });
+    return () => assinatura.remove();
+  }, [mostrarAbertura]);
+
+  return (
+    <View style={styles.raiz}>
+      <NavigationContainer>
+        <AppNavigator />
+        <StatusBar style="light" />
+      </NavigationContainer>
+      {mostrar ? (
+        <Abertura
+          pronto={tempoOk && !carregando}
+          aoAparecer={() => SplashScreen.hideAsync().catch(() => {})}
+          aoTerminar={() => setMostrar(false)}
+        />
+      ) : null}
+    </View>
+  );
+}
 
 export default function App() {
   const [bancoPronto, setBancoPronto] = useState(false);
@@ -51,26 +108,29 @@ export default function App() {
   // Fase 5: sincronização automática SQLite -> Firestore (ADR-008), ligada depois que o banco abre
   useEffect(() => (bancoPronto ? iniciarSincronizacao() : undefined), [bancoPronto]);
 
-  if (!bancoPronto || !fontePronta) {
+  // Erro ao abrir o banco: tira a abertura nativa para a mensagem aparecer
+  useEffect(() => { if (erro) SplashScreen.hideAsync().catch(() => {}); }, [erro]);
+
+  if (erro) {
     return (
       <View style={styles.carregando}>
-        {erro ? <Text style={{ color: cores.branco }}>Erro ao abrir o banco: {erro}</Text> : <ActivityIndicator size="large" color={cores.lima} />}
+        <Text style={{ color: cores.branco }}>Erro ao abrir o banco: {erro}</Text>
       </View>
     );
   }
+  // Enquanto isso, a abertura nativa continua na tela
+  if (!bancoPronto || !fontePronta) return null;
 
   return (
     <SafeAreaProvider>
       <SessaoProvider>
-        <NavigationContainer>
-          <AppNavigator />
-          <StatusBar style="dark" />
-        </NavigationContainer>
+        <Raiz />
       </SessaoProvider>
     </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
+  raiz: { flex: 1, backgroundColor: cores.teal },
   carregando: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: cores.teal },
 });

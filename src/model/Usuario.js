@@ -8,7 +8,6 @@ import {
   createUserWithEmailAndPassword, deleteUser, sendPasswordResetEmail, signInWithEmailAndPassword,
   updateProfile, verifyBeforeUpdateEmail,
 } from 'firebase/auth';
-import { pendente } from '../utils/pendente';
 import { buscarUm, emTransacao, executar, paraBoolean } from '../database/banco';
 import { Jornada } from './Jornada';
 import { Habito } from './Habito';
@@ -185,7 +184,10 @@ export class Usuario {
     return jornada ? jornada.calcularDiasConsecutivos() : 0;
   }
   // + definirNotificacoes(ativas : boolean) : void  (RN025)
-  definirNotificacoes(ativas) { return pendente('Usuario.definirNotificacoes'); }
+  async definirNotificacoes(ativas) {
+    await executar('UPDATE usuario SET notificacoesAtivas = ? WHERE id = ?', ativas ? 1 : 0, this.id);
+    this.notificacoesAtivas = Boolean(ativas);
+  }
   // + possuiNotificacoesAtivas() : boolean
   possuiNotificacoesAtivas() { return this.notificacoesAtivas; }
 }
