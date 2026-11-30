@@ -1,26 +1,112 @@
-// C-GerenciarDesafios — UC04 – Gerenciar desafios em grupo (exige internet)
-// Controller: recebe as ações da tela (F-) e aplica as regras usando as entidades (E-).
-import { pendente } from '../utils/pendente';
+// C-GerenciarDesafios — UC04 Gerenciar desafios em grupo (VCP04) — US02
+// Única funcionalidade que exige internet (RNF010, RN027): sem conexão, a tela mostra um aviso (ADR-008).
+// {RN011: só entra quem tem convite de um participante} {RN012: o grupo vê só os dias de progresso}
+import { Desafio } from '../model/Desafio';
+import { Convite } from '../model/Convite';
+import { Usuario } from '../model/Usuario';
 import { verificarConexao } from '../services/conexao';
+import { firebaseConfigurado } from '../services/firebase';
+import {
+  contarParticipantes, listarConvitesRecebidos, listarDesafiosDoUsuario, ouvirMensagens, ouvirParticipantes,
+} from '../services/desafiosNuvem';
+import { ErroNegocio } from '../utils/erros';
+import { ModoDesabituacao } from '../model/enums';
+
+async function exigirConexao() {
+  if (!firebaseConfigurado || !(await verificarConexao())) {
+    throw new ErroNegocio('Os desafios precisam de internet. Conecte-se para continuar.');
+  }
+}
+
+// Erros do Firestore (permissão, rede) viram mensagem simples
+async function tentar(acao, mensagem) {
+  try {
+    return await acao();
+  } catch (erro) {
+    if (erro instanceof ErroNegocio) throw erro;
+    console.warn('[desafios]', erro?.code ?? erro?.message ?? erro);
+    throw new ErroNegocio(mensagem);
+  }
+}
 
 export const GerenciarDesafios = {
-  acessarDesafio() {
-    return pendente('GerenciarDesafios.acessarDesafio');
-  },
-  criarDesafio(nome) {
-    return pendente('GerenciarDesafios.criarDesafio');
-  },
-  convidarParticipante(desafio, email) {
-    return pendente('GerenciarDesafios.convidarParticipante');
-  },
-  aceitarConvite(convite) {
-    return pendente('GerenciarDesafios.aceitarConvite');
-  },
-  consultarGrupo(desafio) {
-    return pendente('GerenciarDesafios.consultarGrupo');
-  },
-  enviarMensagem(desafio, texto) {
-    return pendente('GerenciarDesafios.enviarMensagem');
-  },
+  // verificarConexao() : boolean
   verificarConexao,
+
+  // acessarDesafios(usuario) : { convites, desafios } — convites pendentes e desafios de que participa
+  async acessarDesafios(usuario) {
+    await exigirConexao();
+    return tentar(async () => {
+      const convites = (await listarConvitesRecebidos(usuario.email.toLowerCase())).map((c) => new Convite(c));
+      const desafios = await Promise.all(
+        (await listarDesafiosDoUsuario(usuario.id)).map(async (d) => ({
+          desafio: new Desafio({ id: d.id, nome: d.nome }),
+          participantes: await contarParticipantes(d.id).catch(() => null),
+        }))
+      );
+      return { convites, desafios };
+    }, 'Não foi possível carregar os desafios agora.');
+  },
+
+  // criarDesafio(usuario, nome) : E-Desafio — quem cria já entra como participante
+  async criarDesafio(usuario, nome) {
+    await exigirConexao();
+    return tentar(() => usuario.criarDesafio(nome), 'Não foi possível criar o desafio agora.');
+  },
+
+  // convidarParticipante(usuario, desafio, email) : E-Convite  (RN011: só quem participa convida)
+  async convidarParticipante(usuario, desafio, email) {
+    await exigirConexao();
+    return desafio.convidar(usuario, new Usuario({ email }));
+  },
+
+  // aceitarConvite(usuario, convite) : E-Desafio
+  async aceitarConvite(usuario, convite) {
+    await exigirConexao();
+    return tentar(async () => {
+      await convite.aceitar();
+      const desafio = new Desafio({ id: convite.desafioId, nome: convite.desafioNome });
+      await desafio.aceitarConvite(convite, usuario);
+      return desafio;
+    }, 'Não foi possível aceitar o convite agora.');
+  },
+
+  // recusarConvite(usuario, convite) : void — LACUNA NO DIAGRAMA (o Figma tem o botão "Recusar")
+  async recusarConvite(usuario, convite) {
+    await exigirConexao();
+    return tentar(() => convite.recusar(), 'Não foi possível recusar o convite agora.');
+  },
+
+  // consultarGrupo(usuario, desafio, aoMudar) : função que para de acompanhar
+  // Tempo real só nesta tela (ADR-004). aoMudar recebe { participantes, mensagens }.
+  async consultarGrupo(usuario, desafio, aoMudar, aoErro) {
+    await exigirConexao();
+    await tentar(() => desafio.atualizarMeuProgresso(usuario), 'Não foi possível abrir o desafio agora.');
+    const jornada = await usuario.obterJornadaAtiva();
+    // modo vai junto para a tela esconder o próprio número no modo cego (RN09)
+    const estado = { participantes: [], mensagens: [], modo: jornada?.obterModo() ?? ModoDesabituacao.PADRAO };
+    const avisar = () => aoMudar({ ...estado });
+    const falhou = (erro) => {
+      console.warn('[desafios]', erro?.code ?? erro);
+      aoErro?.(new ErroNegocio('A conexão com o desafio caiu. Tente abrir de novo.'));
+    };
+    const pararParticipantes = ouvirParticipantes(desafio.id, (lista) => {
+      // RN012: só nome e dias de progresso
+      estado.participantes = lista
+        .map((p) => ({ id: p.id, nome: p.nome, diasProgresso: p.diasProgresso ?? 0, souEu: p.id === usuario.id }))
+        .sort((a, b) => b.diasProgresso - a.diasProgresso);
+      avisar();
+    }, falhou);
+    const pararMensagens = ouvirMensagens(desafio.id, (lista) => {
+      estado.mensagens = lista.map((m) => ({ ...m, minha: m.autorId === usuario.id }));
+      avisar();
+    }, falhou);
+    return () => { pararParticipantes(); pararMensagens(); };
+  },
+
+  // enviarMensagem(usuario, desafio, texto) : void
+  async enviarMensagem(usuario, desafio, texto) {
+    await exigirConexao();
+    return tentar(() => desafio.adicionarMensagem(texto, usuario), 'Não foi possível enviar a mensagem agora.');
+  },
 };

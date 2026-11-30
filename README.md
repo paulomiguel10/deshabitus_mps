@@ -107,6 +107,21 @@ Testes: `teste-sync` (Firestore simulado) cobre offline, volta da internet, falh
 | E-Usuario | `+ obterJornadaAtiva() : E-Jornada` | Só existia `possuiJornadaAtiva() : boolean` |
 | E-Usuario | `+ sairDaConta() : void` | Ainda não implementada |
 | E-Jornada | contagem de registros por gatilho | Necessária para o gráfico do RF06 |
+| C-GerenciarDesafios / E-Convite | `recusarConvite()` / `recusar()` | O Figma tem o botão "Recusar"; o StatusConvite só tem PENDENTE e ACEITO, então recusar apaga o convite |
+| E-Desafio | `atualizarMeuProgresso(usuario)` | Atualiza os dias de progresso do usuário no grupo ao abrir o desafio |
+| E-Desafio | `obterProgresso()` devolve a lista de participantes com os dias (no diagrama: int) | É o que o grupo vê (RN012) |
+| E-Desafio | `aceitarConvite(convite, usuario)` | Precisa saber quem está entrando |
+| E-Mensagem | atributos `autorNome` e `dataHora` | Mostrar o mural em ordem e com o nome |
+| E-Convite | convidado guardado pelo e-mail (`convidadoEmail`) | Não há lista pública de usuários (RN02) |
+
+## Desafios em grupo (UC04)
+
+Só no Firestore e só com internet. Estrutura e regras em `firestore.rules` (publicar no Console sempre que mudar):
+
+- `desafios/{id}` — nome, criadorId · `participantes/{uid}` — **só** nome e dias de progresso (RN012) · `mensagens/{id}`
+- `convites/{desafioId}_{email}` — só quem participa convida, e só entra quem criou ou tem convite (RN011)
+- `usuarios/{uid}/desafios/{id}` — lista particular "meus desafios"
+- Ao excluir a conta, o usuário sai de todos os desafios, e as mensagens e os convites dele são apagados (RN04)
 
 ## Como o DC-ENTIDADE virou código e banco
 

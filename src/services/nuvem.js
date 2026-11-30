@@ -28,7 +28,7 @@ export async function baixarColecao(uid, tabela) {
 
 // RN04: apaga a cópia na nuvem de todos os dados do usuário (usuarios/{uid}/...)
 export async function apagarDadosDoUsuario(uid) {
-  for (const tabela of [...TABELAS_COM_PENDENTES, ...TABELAS_ESTADO]) {
+  for (const tabela of [...TABELAS_COM_PENDENTES, ...TABELAS_ESTADO, 'desafios']) {
     const documentos = await getDocs(collection(firestore, 'usuarios', uid, tabela));
     await Promise.all(documentos.docs.map((d) => deleteDoc(d.ref)));
   }

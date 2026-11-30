@@ -18,6 +18,8 @@ import { agora, hoje } from '../utils/datas';
 import { gravarUsuarioLocal } from '../database/consultas';
 import { auth, traduzirErroFirebase } from '../services/firebase';
 import { apagarDadosDoUsuario } from '../services/nuvem';
+import { apagarConvitesDoUsuario, gravarDesafio, listarDesafiosDoUsuario } from '../services/desafiosNuvem';
+import { Desafio } from './Desafio';
 import { restaurarDaNuvem } from '../services/sincronizacao';
 import { ErroNegocio } from '../utils/erros';
 
@@ -114,7 +116,10 @@ export class Usuario {
   // {RN04: ao excluir a conta, removerUsuario() tira o usuário do desafio e apaga seus convites e mensagens}
   async excluirConta() {
     try {
-      // TODO (UC04): para cada desafio do usuário, chamar Desafio.removerUsuario(this)
+      for (const d of await listarDesafiosDoUsuario(this.id)) {
+        await new Desafio({ id: d.id, nome: d.nome }).removerUsuario(this); // RN04
+      }
+      await apagarConvitesDoUsuario(this.id, this.email.toLowerCase()); // convites mesmo sem desafios
       await apagarDadosDoUsuario(this.id);  // cópia na nuvem
       await deleteUser(auth.currentUser);   // conta no Firebase Auth
       await executar('DELETE FROM usuario WHERE id = ?', this.id); // aparelho (composições apagam em cascata)
@@ -163,10 +168,22 @@ export class Usuario {
     });
     return jornada;
   }
-  // + criarDesafio(nome : char) : E-Desafio
-  criarDesafio(nome) { return pendente('Usuario.criarDesafio'); }
-  // + obterDiasProgresso() : int  (RN012: o que o grupo vê)
-  obterDiasProgresso() { return pendente('Usuario.obterDiasProgresso'); }
+  // + criarDesafio(nome : char) : E-Desafio  (cria 0..1 — 0..*; quem cria já participa)
+  async criarDesafio(nome) {
+    const limpo = nome?.trim();
+    if (!limpo) throw new ErroNegocio('Dê um nome ao desafio.');
+    if (limpo.length > 60) throw new ErroNegocio('O nome pode ter até 60 caracteres.');
+    const desafio = new Desafio({ id: novoId(), nome: limpo, criadorId: this.id });
+    await gravarDesafio(desafio.id, { nome: desafio.nome, criadorId: this.id, dataCriacao: agora() });
+    await desafio.adicionarParticipante(this);
+    return desafio;
+  }
+
+  // + obterDiasProgresso() : int  (RN012: é só isso que o grupo vê)
+  async obterDiasProgresso() {
+    const jornada = await this.obterJornadaAtiva();
+    return jornada ? jornada.calcularDiasConsecutivos() : 0;
+  }
   // + definirNotificacoes(ativas : boolean) : void  (RN025)
   definirNotificacoes(ativas) { return pendente('Usuario.definirNotificacoes'); }
   // + possuiNotificacoesAtivas() : boolean
