@@ -1,4 +1,4 @@
-// F-TelaConfiguracoes — UC08 Configurar notificações motivacionais (VCP06) — aba "Ajustes"
+// F-TelaConfiguracoes — UC07 Configurar notificações motivacionais (VCP06) — aba "Ajustes"
 // Pelo VCP06 esta tela se liga só ao C-ConfigurarNotificacoes.
 // Os atalhos abaixo só navegam para as telas de outros casos de uso (não acessam entidades).
 // Visual: telas "Ajustes" do Figma (desligadas, ligadas com prévia e permissão negada).

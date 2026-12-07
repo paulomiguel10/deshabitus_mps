@@ -1,6 +1,6 @@
 // C-ConsultarEconomia — UC05 Consultar economia e tempo poupado (VCP05: E-Jornada -> E-Habito)
 // Exibe economia acumulada, valores do dia e do mês, tempo poupado e gráfico de evolução (fluxo do UC05).
-// RN013/RN014: consumo evitado desde dataInicio (sem os dias de recaída). Tudo calculado no aparelho.
+// RN013/RN014: consumo evitado desde dataInicio, menos um consumo por recaída registrada. Tudo no aparelho.
 // O dia de hoje conta pela parte que já passou: a tela recalcula a cada minuto e a economia sobe sozinha.
 import { ErroNegocio } from '../utils/erros';
 import { hoje, paraDate } from '../utils/datas';
@@ -33,6 +33,7 @@ export const ConsultarEconomia = {
       dia: await jornada.calcularEconomia(fim, fim), // só hoje, até agora
       mes: await jornada.calcularEconomia(inicioMes, fim),
       tempoPoupado: await jornada.calcularTempoPoupado(inicio, fim),
+      recaidas: await jornada.contarRecaidas(inicio, fim), // já descontadas da economia (RN013)
       evolucao,
       atualizadoEm: Date.now(),
     };

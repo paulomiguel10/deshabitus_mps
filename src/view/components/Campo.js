@@ -37,7 +37,7 @@ export default function Campo({ rotulo, ajuda, erro, icone, escuro, onFocus, onB
             accessibilityRole="button"
             accessibilityLabel={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
             onPress={() => setMostrarSenha((m) => !m)}
-            hitSlop={10}
+            hitSlop={12} // ícone 22 + 2×12 = 46 px ≥ 44 (RNF09)
           >
             <Ionicons name={mostrarSenha ? 'eye-off-outline' : 'eye-outline'} size={22} color={cores.teal} />
           </Pressable>

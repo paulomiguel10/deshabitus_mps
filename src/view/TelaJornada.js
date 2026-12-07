@@ -1,5 +1,5 @@
 // F-TelaJornada — tela inicial (VCP10: C-EncerrarJornada)
-// SOS em 1 toque (RNF02, RN027), atalhos para registro e check-in, e encerrar jornada (UC12, RN030).
+// SOS em 1 toque (RNF02, RN027), atalhos para registro e check-in, e encerrar jornada (UC11, RN030).
 // Pelo VCP10 esta tela só se liga ao C-EncerrarJornada; os atalhos apenas navegam.
 // Visual: tela "Início — Jornada ativa" do Figma.
 import { Alert, StyleSheet, View } from 'react-native';
@@ -15,7 +15,7 @@ import { cores } from '../theme/cores';
 export default function TelaJornada({ navigation }) {
   const { usuario, jornada, recarregarJornada } = useSessao();
 
-  // UC12: confirmação antes de encerrar
+  // UC11: confirmação antes de encerrar
   const encerrar = () =>
     Alert.alert(
       'Encerrar jornada',

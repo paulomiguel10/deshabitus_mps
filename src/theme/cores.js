@@ -6,16 +6,16 @@ export const cores = {
   teal: '#1A434E',            // cabeçalhos, botões principais e texto principal
   texto: '#1A434E',
   textoSuave: '#526A72',      // legendas e textos secundários
-  inativo: '#667783',         // abas inativas, placeholders
+  inativo: '#5A6E7A',         // abas inativas, placeholders (≥ 4,5:1 sobre painel – RNF09)
   lima: '#D0E52B',            // destaque: progresso, seleção, botão em fundo escuro
   folha: '#DFF1EE',           // botão secundário e bolhas de ícone
   painel: '#EEF2F2',          // painel claro abaixo do cabeçalho e fundo de campos
   branco: '#FFFFFF',
   borda: '#C7D3D5',
-  coral: '#F18475',           // só para o SOS
+  coral: '#F29083',           // só para o SOS (texto teal ≥ 4,5:1 – RNF09)
   ceu: '#BFE3F2',             // cards de aviso (SOS, e-mail enviado)
   ceuClaro: '#E3F4FA',
-  perigo: '#C9443A',          // excluir conta
+  perigo: '#B93F35',          // excluir conta (≥ 4,5:1 sobre perigoClaro – RNF09)
   perigoClaro: '#FDECEC',
   vidroEscuro: 'rgba(255,255,255,0.10)', // card sobre o fundo teal (criar conta)
   bordaEscura: 'rgba(255,255,255,0.22)',

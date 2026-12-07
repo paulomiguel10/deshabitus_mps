@@ -46,7 +46,7 @@ export const RegistrarGatilho = {
     await jornada.registrarTentacao(dataHora, resultado, gatilho, motivoLivre, observacao);
     await jornada.verificarConquistas(); // RN018: resistir não muda contagem; conquistas nunca são removidas (RN024)
     rascunho = {};
-    // ADR-009: avisa quem se interessa (sincronização, widgets, desafios) sem chamar cada módulo
+    // ADR-009: avisa quem se interessa (sincronização, desafios, telas abertas) sem chamar cada módulo
     eventBus.emit(EVENTOS.REGISTRO_CRIADO, { usuarioId: jornada.usuarioId });
     // Sem internet fica pendente; a sincronização envia quando a conexão voltar (RNF010)
     if (await this.verificarConexao()) eventBus.emit(EVENTOS.DADOS_LOCAIS_ALTERADOS, { usuarioId: jornada.usuarioId });

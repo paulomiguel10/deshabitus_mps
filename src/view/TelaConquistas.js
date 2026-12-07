@@ -1,4 +1,4 @@
-// F-TelaConquistas — UC10 Consultar medalhas e conquistas (VCP08) — aba "Progresso"
+// F-TelaConquistas — UC09 Consultar medalhas e conquistas (VCP08) — aba "Progresso"
 // Marcos (5, 10, 20, 40, 60 dias consecutivos), medalhas (60, 90, 120, 150) e conquistas de manutenção (RN022, RN023).
 // Medalhas já obtidas não somem após recaída (RN024). Modo cego: números de dias ocultos (RN09).
 // Visual: telas "Conquistas" do Figma.

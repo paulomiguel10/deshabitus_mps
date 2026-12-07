@@ -35,15 +35,14 @@ Comandos úteis:
 | `firebase` + `@react-native-async-storage/async-storage` | Login (Auth), backup e desafios (Firestore); sessão salva no aparelho | ADR-002, ADR-005 |
 | `@react-native-community/netinfo` | `verificarConexao()` e sincronização ao reconectar | ADR-004, ADR-008 |
 | `expo-crypto` | IDs UUID gerados no aparelho | ADR-003, RN29 |
-| `expo-notifications` | Notificações motivacionais agendadas no aparelho | RF08, ADR-004 |
-| `react-native-gifted-charts` + `react-native-svg` + `expo-linear-gradient` | Gráficos de gatilhos, esforço semanal e economia | RN20, RF05, RF09 |
+| `expo-notifications` | Notificações motivacionais agendadas no aparelho | RF07, ADR-004 |
+| `react-native-gifted-charts` + `react-native-svg` + `expo-linear-gradient` | Gráficos de gatilhos, esforço semanal e economia | RN20, RF05, RF08 |
 | `@react-native-community/datetimepicker` | Escolher data de início e data/hora do registro | RN07, RN15 |
 | `@expo/vector-icons` | Ícones | – |
 | `expo-splash-screen` | Abertura com a marca (Tela Splash do Figma) | – |
 | `@expo-google-fonts/inter` + `expo-font` | Fonte Inter do protótipo (Figma) | – |
 | `eslint` + `eslint-config-expo` | Padrão de código | – |
 
-**Widgets (RF07 / UC07) ficaram fora do MVP.** Exigem código nativo e build de desenvolvimento (EAS), não rodam no Expo Go, e o RF07 tem prioridade Baixa. As classes `C-UsarWidgets` e `F-Widget` continuam no código, iguais ao diagrama, prontas para a próxima versão.
 
 ## Firebase
 
@@ -69,17 +68,17 @@ src/
 ├── database/             Tabelas SQLite (atributos do DC-ENTIDADE) e migrações
 ├── services/             Firebase, verificarConexao(), sincronização
 ├── events/               Barramento de eventos entre módulos (ADR-009)
-├── strategies/           Exibição no modo padrão/cego (ADR-010)
+├── strategies/           Exibição no modo padrão/cego (padrão Strategy, RN09)
 ├── navigation/           Rotas (nomes = classes F-)
 ├── theme/ utils/         Tokens do design system (cores do Figma, fonte Inter), datas, IDs
 ```
 
-Cada método do diagrama existe no arquivo da sua classe. Só o `C-UsarWidgets` (UC07, fora do MVP) ainda chama `pendente(...)`.
+Cada método do diagrama existe no arquivo da sua classe. Os widgets (antigo UC07) saíram do escopo e do código.
 Os `TODO (equipe)` que sobraram são revisão de texto: frases do SOS e mensagens das notificações.
 
 ### Regras da equipe
 
-1. **Fluxo:** tela (F-) → controller (C-) → entidade (E-) → SQLite. A tela nunca escreve SQL e só importa controllers: até as constantes do diagrama (`Resultado`, `ModoDesabituacao`, `TipoConquista`) chegam pelo controller do seu VCP. As exceções são de apresentação: componentes, tema, datas e a strategy de exibição (ADR-010).
+1. **Fluxo:** tela (F-) → controller (C-) → entidade (E-) → SQLite. A tela nunca escreve SQL e só importa controllers: até as constantes do diagrama (`Resultado`, `ModoDesabituacao`, `TipoConquista`) chegam pelo controller do seu VCP. As exceções são de apresentação: componentes, tema, datas e a strategy de exibição do modo (RN09).
 2. **Regra de negócio** fica no controller ou na entidade, com o número da RN em comentário (`// RN21`).
 3. **Não crie classe, atributo ou tela fora do diagrama.** Se precisar, atualize o Astah e o documento primeiro.
 4. **Números de progresso passam pela strategy** (`obterModoExibicao(modo)`), senão o modo cego vaza (RN09).
@@ -143,7 +142,8 @@ Testes: `teste-sync` (Firestore simulado) cobre offline, volta da internet, falh
 ## Economia (UC05)
 
 - Economia = consumo evitado × custo unitário (RN013); tempo poupado = consumo evitado × tempo médio (RN014).
-- Consumo evitado = dias sem recaída × vezes por dia, só vezes inteiras. **O dia de hoje conta pela parte que já passou**: com 10 por dia, ao meio-dia já são 5.
+- Consumo evitado = dias desde o início × vezes por dia (só vezes inteiras) **menos 1 por recaída registrada**. **O dia de hoje conta pela parte que já passou**: com 10 por dia, ao meio-dia já são 5; com 1 recaída, 4.
+- **Recaída desconta na hora**: cada "Recaí" salvo (pelo SOS ou pelo registro) é um consumo feito, e sai da economia e do tempo poupado. A tela mostra quantas recaídas foram descontadas (oculto no modo cego).
 - "Economia hoje" é só o dia de hoje; "no mês", desde o dia 1 (ou desde o início da jornada).
 - A tela recalcula a cada minuto e sempre que a jornada muda (registro, recomeço, troca de modo).
 
@@ -156,7 +156,7 @@ Fica no topo da tela "O que aconteceu?" (F-TelaRegistroGatilhos), com os dados d
 - O destaque (barra verde-limão e "O mais frequente é…") só aparece com 3 ou mais registros (RN020).
 - No modo cego as barras continuam, mas os números somem (RN09).
 
-## Notificações motivacionais (UC08)
+## Notificações motivacionais (UC07)
 
 Locais, agendadas no aparelho com `expo-notifications` (ADR-004): funcionam sem internet e no Expo Go.
 
@@ -193,11 +193,11 @@ Só no Firestore e só com internet. Estrutura e regras em `firestore.rules` (pu
 
 | UC | Situação |
 |---|---|
-| UC01, UC02, UC03, UC05, UC06, UC08, UC09, UC10, UC11, UC12 | Implementados e testados |
+| UC01, UC02, UC03, UC05, UC06, UC07, UC08, UC09, UC10, UC11 | Implementados e testados |
+| Widgets na tela inicial | Fora do escopo: o antigo RF07/UC07 saiu do documento de requisitos e do código |
 | UC04 Desafios em grupo | Implementado (precisa de internet e Firebase) |
-| UC07 Widgets | **Fora do MVP**: precisa de build nativo (EAS); classes mantidas conforme o diagrama |
 
-Testes de regras: 107 verificações (regras 38, sincronização 22, desafios 30, conta e notificações 17).
+Testes de regras: 113 verificações (regras 44, sincronização 22, desafios 30, conta e notificações 17).
 
 ## Mapa caso de uso → código (conforme os VCPs do Astah)
 
@@ -209,9 +209,8 @@ Testes de regras: 107 verificações (regras 38, sincronização 22, desafios 30
 | UC04 Gerenciar desafios em grupo | VCP04 | `GerenciarDesafios` | `TelaDesafios` | Usuario, Desafio, Convite, Mensagem, Jornada |
 | UC05 Consultar economia e tempo poupado | VCP05 | `ConsultarEconomia` | `TelaEconomia` | Jornada, Habito |
 | UC06 Registrar gatilho e recaída | VCP11 | `RegistrarGatilho` | `TelaRegistroGatilhos` | Jornada, RegistroTentacao, Gatilho, Conquista |
-| UC07 Usar widgets de acompanhamento *(fora do MVP)* | VCP12 | `UsarWidgets` | `Widget` | Jornada, Habito |
-| UC08 Configurar notificações motivacionais | VCP06 | `ConfigurarNotificacoes` | `TelaConfiguracoes`, `Notificacao` | Usuario, Jornada, Habito |
-| UC09 Registrar check-in de esforço | VCP07 | `RegistrarCheckIn` | `TelaPercepcaoEsforco` | Jornada, CheckInEsforco |
-| UC10 Consultar medalhas e conquistas | VCP08 | `ConsultarConquistas` | `TelaConquistas` | Jornada, Conquista |
-| UC11 Acionar modo de emergência SOS | VCP09 | `AcionarSOS` (usa `RegistrarGatilho`) | `TelaSOS` | Jornada |
-| UC12 Encerrar jornada | VCP10 | `EncerrarJornada` | `TelaJornada` | Jornada |
+| UC07 Configurar notificações motivacionais | VCP06 | `ConfigurarNotificacoes` | `TelaConfiguracoes`, `Notificacao` | Usuario, Jornada, Habito |
+| UC08 Registrar check-in de esforço | VCP07 | `RegistrarCheckIn` | `TelaPercepcaoEsforco` | Jornada, CheckInEsforco |
+| UC09 Consultar medalhas e conquistas | VCP08 | `ConsultarConquistas` | `TelaConquistas` | Jornada, Conquista |
+| UC10 Acionar modo de emergência SOS | VCP09 | `AcionarSOS` (usa `RegistrarGatilho`) | `TelaSOS` | Jornada |
+| UC11 Encerrar jornada | VCP10 | `EncerrarJornada` | `TelaJornada` | Jornada |

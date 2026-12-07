@@ -1,5 +1,5 @@
-// Padrão Strategy para o modo de desabituação (ADR-010, RN09).
-// TODA tela, widget ou notificação que mostra progresso deve passar por aqui,
+// Padrão Strategy para o modo de desabituação (RN09).
+// TODA tela ou notificação que mostra progresso deve passar por aqui,
 // nunca formatar números direto. Assim o modo cego vale no app inteiro.
 import { ModoDesabituacao } from '../model/enums';
 

@@ -1,4 +1,4 @@
-// C-AcionarSOS — UC11 Acionar modo de emergência SOS (VCP09: E-Jornada, C-RegistrarGatilho 0..1)
+// C-AcionarSOS — UC10 Acionar modo de emergência SOS (VCP09: E-Jornada, C-RegistrarGatilho 0..1)
 // 100% offline (RN027): o conteúdo fica embutido no app. Ao final pergunta o resultado
 // e encaminha ao registro de tentação (RN028).
 import { Resultado } from '../model/enums';
@@ -7,7 +7,7 @@ import { ErroNegocio } from '../utils/erros';
 // A View recebe as constantes do diagrama pelo controller (MVC: F- fala só com C-)
 export { Resultado };
 
-// TODO (equipe): revisar as frases de foco e o tempo de espera com o conteúdo do Figma
+// Frases de foco e tempo de espera (3 min) exibidos no SOS; o conteúdo fica embutido no app (RN027).
 const FRASES_FOCO = [
   'Essa vontade vai passar. Respire com calma.',
   'Você já chegou até aqui. Mais alguns minutos.',

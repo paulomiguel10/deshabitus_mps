@@ -1,4 +1,4 @@
-// F-TelaSOS — UC11 Acionar modo de emergência SOS (VCP09)
+// F-TelaSOS — UC10 Acionar modo de emergência SOS (VCP09)
 // Respiração guiada, frase de foco e cronômetro. Funciona sem internet (RN027).
 // Ao final pergunta se o usuário resistiu e leva ao registro de tentação (RN028).
 // Visual: tela "SOS — Respire com calma" do Figma (fundo teal, círculo que cresce e diminui).

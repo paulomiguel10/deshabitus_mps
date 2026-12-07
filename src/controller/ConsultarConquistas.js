@@ -1,4 +1,4 @@
-// C-ConsultarConquistas — UC10 Consultar medalhas e conquistas (VCP08: E-Jornada -> E-Conquista)
+// C-ConsultarConquistas — UC09 Consultar medalhas e conquistas (VCP08: E-Jornada -> E-Conquista)
 import { INTERVALO_MANUTENCAO, MARCOS_DIAS, MEDALHAS } from '../model/regras';
 
 // A View recebe as constantes do diagrama pelo controller (MVC: F- fala só com C-)
@@ -7,7 +7,7 @@ export { TipoConquista } from '../model/enums';
 export const ConsultarConquistas = {
   // consultarConquistas(jornada) : { modo, diasConsecutivos, marcoAtingido, proximoMarco, conquistas,
   //                                 marcos, medalhas, intervaloManutencao }
-  // As regras (marcos e medalhas, ADR-010) vão junto para a tela não importar o model.
+  // As regras (marcos e medalhas, RN022/RN023) vão junto para a tela não importar o model.
   // metaDias: a meta pessoal do cadastro (UC02, opcional) — antes era gravada e não aparecia em lugar nenhum
   async consultarConquistas(jornada) {
     if (!jornada) return null; // a jornada acabou de ser encerrada: a navegação já está saindo da aba

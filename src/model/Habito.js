@@ -20,20 +20,22 @@ export class Habito {
       && typeof this.custoUnitario === 'number' && Number.isFinite(this.custoUnitario) && this.custoUnitario >= 0
       && inteiroPositivo(this.tempoMedioConsumo);
   }
-  // Consumo evitado: quantas vezes a pessoa deixou de consumir, pela frequência diária (RN013).
-  // Conta só vezes inteiras: com 10 por dia, ao meio-dia já são 5.
-  consumoEvitado(dias) {
-    return Math.floor(Math.max(0, dias) * this.consumoDiario + 1e-9);
+  // Consumo evitado = consumo previsto pela frequência diária (só vezes inteiras) menos as recaídas,
+  // porque cada recaída é um consumo que aconteceu (RN013). Ex.: 10 por dia, ao meio-dia = 5 previstos;
+  // com 1 recaída, 4 evitados.
+  consumoEvitado(dias, recaidas = 0) {
+    const previsto = Math.floor(Math.max(0, dias) * this.consumoDiario + 1e-9);
+    return Math.max(0, previsto - Math.max(0, recaidas));
   }
-  // + calcularEconomia(dias : double) : double  (RN013)
+  // + calcularEconomia(dias : double, recaidas : int) : double  (RN013)
   // custo unitário × consumo evitado, em reais com 2 casas
-  calcularEconomia(dias) {
-    return Math.round(this.consumoEvitado(dias) * this.custoUnitario * 100) / 100;
+  calcularEconomia(dias, recaidas = 0) {
+    return Math.round(this.consumoEvitado(dias, recaidas) * this.custoUnitario * 100) / 100;
   }
-  // + calcularTempoPoupado(dias : double) : int  (RN014)
+  // + calcularTempoPoupado(dias : double, recaidas : int) : int  (RN014)
   // tempo médio × consumo evitado, em minutos
-  calcularTempoPoupado(dias) {
-    return this.consumoEvitado(dias) * this.tempoMedioConsumo;
+  calcularTempoPoupado(dias, recaidas = 0) {
+    return this.consumoEvitado(dias, recaidas) * this.tempoMedioConsumo;
   }
   // + obterNome() : char
   obterNome() { return this.nome; }

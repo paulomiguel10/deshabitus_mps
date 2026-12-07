@@ -1,4 +1,4 @@
-// C-ConfigurarNotificacoes — UC08 Configurar notificações motivacionais (VCP06: F-TelaConfiguracoes,
+// C-ConfigurarNotificacoes — UC07 Configurar notificações motivacionais (VCP06: F-TelaConfiguracoes,
 // F-Notificacao, E-Usuario). Notificações locais, agendadas no aparelho (ADR-004).
 // {RN025: só com autorização; pode desligar a qualquer momento}
 // {RN026 / RNF05: texto neutro, sem o nome do hábito, com o aparelho bloqueado}
@@ -10,7 +10,7 @@ import { Notificacao, TITULO_NOTIFICACAO } from '../view/Notificacao';
 import { HORARIOS_NOTIFICACAO } from '../model/regras';
 import { ErroNegocio } from '../utils/erros';
 
-// TODO (equipe): revisar as mensagens. Regras: sem o nome do hábito e sem números (RN026, RN09).
+// Mensagens neutras: sem o nome do hábito e sem números, mesmo com o aparelho desbloqueado (RN026, RN09, RNF05).
 export const MENSAGENS = [
   'Você está indo bem. Um passo de cada vez.',
   'Respire fundo. Você está no controle do seu dia.',

@@ -10,7 +10,7 @@ const ouvintes = {};
 export const EVENTOS = {
   HABITO_CADASTRADO: 'habito:cadastrado',
   JORNADA_REINICIADA: 'jornada:reiniciada', // recaída com recomeço (RN19)
-  JORNADA_ENCERRADA: 'jornada:encerrada',   // UC12 / RN30
+  JORNADA_ENCERRADA: 'jornada:encerrada',   // UC11 / RN30
   REGISTRO_CRIADO: 'registro:criado',       // tentação, check-in
   MODO_ALTERADO: 'modo:alterado',           // padrão <-> cego (RN10)
   DADOS_LOCAIS_ALTERADOS: 'dados:alterados',// dispara a sincronização

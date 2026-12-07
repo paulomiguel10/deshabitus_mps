@@ -1,4 +1,4 @@
-// F-Notificacao — UC08 (VCP06). A "tela" aqui é a notificação do sistema operacional.
+// F-Notificacao — UC07 (VCP06). A "tela" aqui é a notificação do sistema operacional.
 // Recebe do C-ConfigurarNotificacoes um texto já neutro (RN026, RNF05) e sem números no modo cego (RN09).
 import { mostrarAgora } from '../services/notificacoes';
 

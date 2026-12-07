@@ -134,10 +134,22 @@ export default function TelaEconomia({ navigation }) {
         {valor(dados.mes, 'h3')}
       </Card>
 
+      {exibir.mostraMetricas && dados.recaidas > 0 ? (
+        <Card style={styles.linhaValor}>
+          <IconeBolha nome="refresh-outline" redondo fundo={cores.painel} />
+          <View style={styles.flex}>
+            <Texto variante="corpoForte">
+              {dados.recaidas === 1 ? '1 recaída descontada' : `${dados.recaidas} recaídas descontadas`}
+            </Texto>
+            <Texto variante="legenda">Cada recaída registrada conta como um consumo feito (valor e tempo).</Texto>
+          </View>
+        </Card>
+      ) : null}
+
       <Card>
         <Texto variante="h3">Tempo poupado</Texto>
         <Texto variante={exibir.mostraMetricas ? 'h2' : 'corpoForte'}>{exibir.tempo(dados.tempoPoupado)}</Texto>
-        <Texto variante="legenda">Estimativa: tempo médio por consumo × quantidade evitada.</Texto>
+        <Texto variante="legenda">Estimativa: tempo médio por consumo × quantidade evitada (já sem as recaídas).</Texto>
       </Card>
       <Texto variante="legenda" alinhar="center">
         Atualiza sozinho ao longo do dia · {new Date(dados.atualizadoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}

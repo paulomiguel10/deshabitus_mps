@@ -1,4 +1,4 @@
-// C-RegistrarCheckIn — UC09 Registrar check-in de esforço (VCP07: E-Jornada -> E-CheckInEsforco)
+// C-RegistrarCheckIn — UC08 Registrar check-in de esforço (VCP07: E-Jornada -> E-CheckInEsforco)
 // RN021: nível de 1 a 5, um por dia, observação opcional.
 import { verificarConexao } from '../services/conexao';
 import { eventBus, EVENTOS } from '../events/eventBus';

@@ -1,4 +1,4 @@
-// C-EncerrarJornada — UC12 Encerrar jornada (VCP10: E-Jornada)
+// C-EncerrarJornada — UC11 Encerrar jornada (VCP10: E-Jornada)
 // RN030: histórico, registros e conquistas são mantidos; o cadastro de outro hábito é liberado.
 import { ErroNegocio } from '../utils/erros';
 import { eventBus, EVENTOS } from '../events/eventBus';

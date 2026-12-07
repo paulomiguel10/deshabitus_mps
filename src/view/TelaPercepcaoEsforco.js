@@ -1,4 +1,4 @@
-// F-TelaPercepcaoEsforco — UC09 Registrar check-in de esforço (VCP07)
+// F-TelaPercepcaoEsforco — UC08 Registrar check-in de esforço (VCP07)
 // Nível de 1 a 5 e observação opcional; um check-in por dia (RN021).
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
