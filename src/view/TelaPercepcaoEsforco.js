@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { Alert, StyleSheet, View } from 'react-native';
 import Tela from './components/Tela';
+import { obterModoExibicao } from '../strategies/modoExibicao';
 import Texto from './components/Texto';
 import Card from './components/Card';
 import Campo from './components/Campo';
@@ -31,8 +32,14 @@ export default function TelaPercepcaoEsforco({ navigation }) {
   const salvar = async () => {
     setOcupado(true);
     try {
-      await RegistrarCheckIn.registrarCheckIn(jornada, nivel, observacao);
-      Alert.alert('Check-in', 'Check-in de hoje registrado.');
+      const resumo = await RegistrarCheckIn.registrarCheckIn(jornada, nivel, observacao);
+      const exibir = obterModoExibicao(resumo.modo);
+      Alert.alert(
+        'Check-in registrado',
+        exibir.mostraMetricas // RN09: no modo cego, sem valores
+          ? `Até agora você economizou ${exibir.dinheiro(resumo.economia)} e poupou ${exibir.tempo(resumo.tempoPoupado)}.`
+          : 'Check-in de hoje registrado. Seu progresso continua sendo registrado.'
+      );
       navigation.goBack();
     } catch (erro) {
       Alert.alert('Check-in', erro.message);

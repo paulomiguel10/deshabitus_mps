@@ -83,7 +83,14 @@ export default function TelaRegistroGatilhos({ navigation, route }) {
         await RegistrarGatilho.recomecarJornada(jornada);
         await recarregarJornada(usuario);
       }
-      Alert.alert('Registro salvo', resultado === Resultado.RESISTIU ? 'Muito bem! Cada vez que você resiste conta.' : 'Tudo bem. O importante é continuar.');
+      Alert.alert(
+        'Registro salvo',
+        resultado === Resultado.RESISTIU
+          ? 'Muito bem! Cada vez que você resiste conta.' // RN018
+          : `Tudo bem. O importante é continuar.\n\n${recomecar
+            ? 'A contagem de dias recomeçou; suas medalhas continuam (RN019, RN024). '
+            : ''}O dia de hoje não entra na economia (RN013).`
+      );
       navigation.goBack();
     } catch (erro) {
       Alert.alert('Registro', erro.message);

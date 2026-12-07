@@ -64,41 +64,39 @@ export class Jornada {
   }
 
   // + calcularDiasEvitados(inicio : int, fim : int) : double
-  // Dias já passados no período [inicio, fim] (os dois inclusos), base do consumo previsto (RN013/RN014).
+  // Dias do período [inicio, fim] (os dois inclusos) sem recaída (RN013/RN014).
   // O dia de hoje entra pela parte que já passou (ex.: meio-dia = 0,5): assim a economia cresce ao longo
   // do dia, conforme a frequência de consumo, em vez de só mudar à meia-noite.
-  // As recaídas não zeram o dia: cada uma é descontada como um consumo (contarRecaidas).
-  // No diagrama o retorno era int: agora é double (fração do dia de hoje).
+  // Dia com recaída não conta. No diagrama o retorno era int: agora é double (fração do dia de hoje).
   async calcularDiasEvitados(inicio, fim) {
     const diaDeHoje = hoje();
     const ultimo = Math.min(fim, diaDeHoje);
     if (!inicio || ultimo < inicio) return 0;
-    if (ultimo < diaDeHoje) return diasEntre(inicio, ultimo) + 1; // período já encerrado: dias inteiros
-    const fracaoDeHoje = Math.min(1, (agora() - paraDate(diaDeHoje).getTime()) / 86400000);
-    return diasEntre(inicio, diaDeHoje) + fracaoDeHoje;
-  }
-
-  // + contarRecaidas(inicio : int, fim : int) : int — recaídas registradas no período (RN013)
-  // LACUNA NO DIAGRAMA: cada recaída é um consumo que aconteceu, e sai na hora da economia e do tempo poupado.
-  async contarRecaidas(inicio, fim) {
-    const linhas = await buscarTodos(
+    const recaidas = await buscarTodos(
       'SELECT dataHora FROM registroTentacao WHERE jornadaId = ? AND resultado = ?', this.id, Resultado.RECAIU
     );
-    return linhas.filter((r) => diaDe(r.dataHora) >= inicio && diaDe(r.dataHora) <= fim).length;
+    const diasComRecaida = new Set(recaidas.map((r) => diaDe(r.dataHora)).filter((d) => d >= inicio && d <= ultimo));
+    const hojeNoPeriodo = ultimo === diaDeHoje;
+    // dias completos: de inicio até ontem (ou até fim, se o período já acabou)
+    const completos = diasEntre(inicio, ultimo) + (hojeNoPeriodo ? 0 : 1);
+    const recaidasCompletas = [...diasComRecaida].filter((d) => d !== diaDeHoje).length;
+    let dias = completos - recaidasCompletas;
+    if (hojeNoPeriodo && !diasComRecaida.has(diaDeHoje)) {
+      dias += Math.min(1, (agora() - paraDate(diaDeHoje).getTime()) / 86400000);
+    }
+    return Math.max(0, dias);
   }
 
   // + calcularEconomia(inicio : int, fim : int) : double  (RN013)
   async calcularEconomia(inicio, fim) {
     const habito = await this.#habito();
-    if (!habito) return 0;
-    return habito.calcularEconomia(await this.calcularDiasEvitados(inicio, fim), await this.contarRecaidas(inicio, fim));
+    return habito ? habito.calcularEconomia(await this.calcularDiasEvitados(inicio, fim)) : 0;
   }
 
   // + calcularTempoPoupado(inicio : int, fim : int) : int  (RN014)
   async calcularTempoPoupado(inicio, fim) {
     const habito = await this.#habito();
-    if (!habito) return 0;
-    return habito.calcularTempoPoupado(await this.calcularDiasEvitados(inicio, fim), await this.contarRecaidas(inicio, fim));
+    return habito ? habito.calcularTempoPoupado(await this.calcularDiasEvitados(inicio, fim)) : 0;
   }
 
   // + registrarTentacao(dataHora : int, resultado : Resultado, gatilho : E-Gatilho, motivoLivre : char, observacao : char) : void

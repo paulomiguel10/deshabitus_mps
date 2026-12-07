@@ -142,8 +142,8 @@ Testes: `teste-sync` (Firestore simulado) cobre offline, volta da internet, falh
 ## Economia (UC05)
 
 - Economia = consumo evitado × custo unitário (RN013); tempo poupado = consumo evitado × tempo médio (RN014).
-- Consumo evitado = dias desde o início × vezes por dia (só vezes inteiras) **menos 1 por recaída registrada**. **O dia de hoje conta pela parte que já passou**: com 10 por dia, ao meio-dia já são 5; com 1 recaída, 4.
-- **Recaída desconta na hora**: cada "Recaí" salvo (pelo SOS ou pelo registro) é um consumo feito, e sai da economia e do tempo poupado. A tela mostra quantas recaídas foram descontadas (oculto no modo cego).
+- Consumo evitado = dias sem recaída × vezes por dia, só vezes inteiras (RN013). **O dia de hoje conta pela parte que já passou**: com 10 por dia, ao meio-dia já são 5. Dia com recaída não conta.
+- **Tudo aparece na hora**: a tela de economia recalcula ao abrir e a cada 10 s; ao salvar o check-in, o app já mostra quanto foi economizado e poupado até agora; ao salvar uma recaída, avisa que a contagem recomeçou e que o dia não entra na economia.
 - "Economia hoje" é só o dia de hoje; "no mês", desde o dia 1 (ou desde o início da jornada).
 - A tela recalcula a cada minuto e sempre que a jornada muda (registro, recomeço, troca de modo).
 
@@ -197,7 +197,7 @@ Só no Firestore e só com internet. Estrutura e regras em `firestore.rules` (pu
 | Widgets na tela inicial | Fora do escopo: o antigo RF07/UC07 saiu do documento de requisitos e do código |
 | UC04 Desafios em grupo | Implementado (precisa de internet e Firebase) |
 
-Testes de regras: 113 verificações (regras 44, sincronização 22, desafios 30, conta e notificações 17).
+Testes de regras: 108 verificações (regras 38, sincronização 23, desafios 30, conta e notificações 17).
 
 ## Mapa caso de uso → código (conforme os VCPs do Astah)
 
