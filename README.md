@@ -1,10 +1,10 @@
-# Deshabitus – App mobile (base)
+# Deshabitus – App mobile
 
 App de desabituação gradual de hábitos nocivos – trabalho de MPS (UEA/EST).
 **React Native + Expo**, arquitetura **MVC**, **offline-first** com **SQLite** (`expo-sqlite`) e **Firebase** para login, backup e desafios em grupo.
 
-> Esta é a **base**: tecnologias instaladas, estrutura de pastas e esqueletos das classes do Astah.
-> Siga o **documento de requisitos** (RFs, RNs e ADRs) e os **diagramas do Astah** à risca.
+> MVP completo, feito a partir do **Documento de Requisitos v1.1 (30/11/2026)** — RF01–RF011, RNF01–RNF010, RN01–RN030, UC01–UC11, ADR-001 a ADR-009 — e dos **diagramas do Astah**.
+> Qualquer mudança de comportamento passa primeiro pelo documento e pelo Astah.
 
 ## Como rodar
 
@@ -29,14 +29,14 @@ Comandos úteis:
 
 | Pacote | Para quê | Onde no doc |
 |---|---|---|
-| `expo`, `react-native`, `react` | Base do app (Android 10+ / iOS 15+) | RES04, ADR-007 |
+| `expo` (SDK 58), `react-native`, `react` | Base do app. O SDK 58 roda no Android 7+ (cobre o Android 10+ da RNF07) e no **iOS 16.4+** | RES04, RNF07, ADR-007 |
 | `@react-navigation/*`, `react-native-screens`, `react-native-safe-area-context` | Navegação entre as telas (F-) | – |
 | `expo-sqlite` | Banco local, fonte principal dos dados | ADR-003 |
 | `firebase` + `@react-native-async-storage/async-storage` | Login (Auth), backup e desafios (Firestore); sessão salva no aparelho | ADR-002, ADR-005 |
 | `@react-native-community/netinfo` | `verificarConexao()` e sincronização ao reconectar | ADR-004, ADR-008 |
 | `expo-crypto` | IDs UUID gerados no aparelho | ADR-003, RN29 |
 | `expo-notifications` | Notificações motivacionais agendadas no aparelho | RF07, ADR-004 |
-| `react-native-gifted-charts` + `react-native-svg` + `expo-linear-gradient` | Gráficos de gatilhos, esforço semanal e economia | RN20, RF05, RF08 |
+| `react-native-gifted-charts` + `react-native-svg` + `expo-linear-gradient` | Gráfico de evolução da economia (gifted-charts) e respiração guiada do SOS (svg). O gráfico de gatilhos é feito com barras de `View` | RF05, RF06, RF010 |
 | `@react-native-community/datetimepicker` | Escolher data de início e data/hora do registro | RN07, RN15 |
 | `@expo/vector-icons` | Ícones | – |
 | `expo-splash-screen` | Abertura com a marca (Tela Splash do Figma) | – |
@@ -73,8 +73,8 @@ src/
 ├── theme/ utils/         Tokens do design system (cores do Figma, fonte Inter), datas, IDs
 ```
 
-Cada método do diagrama existe no arquivo da sua classe. Os widgets (antigo UC07) saíram do escopo e do código.
-Os `TODO (equipe)` que sobraram são revisão de texto: frases do SOS e mensagens das notificações.
+Cada método do diagrama existe no arquivo da sua classe. Os widgets (antigo UC07) saíram do escopo e do código (estão só em "Fora de escopo" no documento).
+Não há `TODO` pendente no código.
 
 ### Regras da equipe
 
@@ -125,6 +125,7 @@ Testes: `teste-sync` (Firestore simulado) cobre offline, volta da internet, falh
 | C-RegistrarCheckIn | `consultarSemana(jornada)` | Usa `possuiCheckInHoje` e `obterCheckInsSemana` do E-Jornada para mostrar a semana e avisar que o check-in de hoje já foi feito (RN021) |
 | E-Jornada | `calcularDiasEvitados(inicio, fim)` agora devolve **double** (no diagrama: int) | O dia de hoje conta pela parte que já passou, e a economia cresce ao longo do dia (RN013) |
 | E-Habito | `consumoEvitado(dias) : int` | Quantas vezes a pessoa deixou de consumir: dias × consumo diário, só vezes inteiras (RN013, RN014) |
+| C-RegistrarCheckIn | `registrarCheckIn()` devolve `{ modo, economia, tempoPoupado }` (no diagrama: void) | Ao salvar o check-in, a tela mostra na hora quanto foi economizado e poupado até agora (RN09 respeitado) |
 
 ## Conta: sair e trocar de conta
 
@@ -139,13 +140,15 @@ Testes: `teste-sync` (Firestore simulado) cobre offline, volta da internet, falh
 - Senha errada no login ou e-mail já cadastrado no cadastro levam direto para "Esqueci minha senha", com o e-mail preenchido.
 - Os e-mails do Firebase saem em português. Se o e-mail não tiver conta, o Firebase não envia link (proteção contra descoberta de e-mails), e a tela avisa isso.
 
-## Economia (UC05)
+## Economia (UC05, RN013, RN014)
 
-- Economia = consumo evitado × custo unitário (RN013); tempo poupado = consumo evitado × tempo médio (RN014).
-- Consumo evitado = dias sem recaída × vezes por dia, só vezes inteiras (RN013). **O dia de hoje conta pela parte que já passou**: com 10 por dia, ao meio-dia já são 5. Dia com recaída não conta.
-- **Tudo aparece na hora**: a tela de economia recalcula ao abrir e a cada 10 s; ao salvar o check-in, o app já mostra quanto foi economizado e poupado até agora; ao salvar uma recaída, avisa que a contagem recomeçou e que o dia não entra na economia.
-- "Economia hoje" é só o dia de hoje; "no mês", desde o dia 1 (ou desde o início da jornada).
-- A tela recalcula a cada minuto e sempre que a jornada muda (registro, recomeço, troca de modo).
+- Economia = consumo evitado × custo unitário (RN013); tempo poupado = consumo evitado × tempo médio por consumo (RN014).
+- Consumo evitado = dias desde a data de início × vezes por dia, **só vezes inteiras**. **Dia com recaída não conta.**
+- **O dia de hoje conta desde a meia-noite até agora** (UC05: "do início do dia até o momento da consulta"). Com 10 por dia, às 03:40 já passou 15% do dia → 1,5 consumo → **1 consumo evitado**. Por isso uma conta criada de madrugada já mostra o valor de 1 consumo. A economia não depende do check-in.
+- "Economia hoje" é só o dia de hoje; "no mês", desde o dia 1 (ou desde o início da jornada). O gráfico mostra o acumulado até o fim de cada um dos últimos 7 dias.
+- **Tudo aparece na hora**: a tela recalcula ao abrir, a cada 10 s e sempre que a jornada muda (registro, recomeço, troca de modo). Ao salvar o check-in, o app mostra quanto foi economizado e poupado até agora. Ao salvar uma recaída, avisa que a contagem de dias recomeçou (RN019), que as medalhas continuam (RN024) e que o dia não entra na economia (RN013).
+- No modo cego os valores ficam ocultos, inclusive no aviso do check-in (RN09).
+- Dica para a demonstração: cadastre o hábito com a data de início alguns dias antes (RN07 permite data passada); o total já aparece e o valor de hoje vai subindo.
 
 ## Gráfico de gatilhos (RF06)
 
@@ -163,7 +166,7 @@ Locais, agendadas no aparelho com `expo-notifications` (ADR-004): funcionam sem 
 - Só depois que o usuário autoriza; desligar cancela tudo na hora (RN025).
 - 14 mensagens por semana (uma por dia em cada horário de `HORARIOS_NOTIFICACAO`, em `model/regras.js`).
 - Texto sempre neutro: sem o nome do hábito e sem números (RN026, RNF05, RN09). Como o sistema não avisa se a tela estará bloqueada na hora da entrega, `aparelhoBloqueado()` considera sempre bloqueado.
-- As mensagens ficam em `C-ConfigurarNotificacoes` (`MENSAGENS`) para a equipe revisar.
+- As 7 mensagens ficam em `C-ConfigurarNotificacoes` (`MENSAGENS`).
 
 ## Desafios em grupo (UC04)
 
@@ -174,6 +177,16 @@ Só no Firestore e só com internet. Estrutura e regras em `firestore.rules` (pu
 - `usuarios/{uid}/desafios/{id}` — lista particular "meus desafios"
 - Ao excluir a conta, o usuário sai de todos os desafios, e as mensagens e os convites dele são apagados (RN04)
 - Os dias de progresso no grupo se atualizam sozinhos quando o usuário cadastra um hábito, recomeça ou encerra a jornada (eventos da ADR-009). Sem internet, atualizam ao abrir o desafio.
+
+## Acessibilidade (RNF09)
+
+- Contraste de texto ≥ 4,5:1 (WCAG 2.1 AA) em todos os pares de cores de `theme/cores.js`. Ajustados: coral do SOS `#F29083`, cinza de abas e exemplos `#5A6E7A`, vermelho de excluir `#B93F35`.
+- Alvos de toque ≥ 44 px: botões 56 px (SOS 64 px), campos 52 px, itens 48–72 px, ícone de mostrar senha 46 px.
+- Todo elemento tocável tem `accessibilityLabel` e `accessibilityRole` para o leitor de tela.
+
+## Capacidade no Firebase gratuito (RNF08)
+
+O plano gratuito (Spark) não limita usuários simultâneos no Firestore nem no login por e-mail; o limite é a cota diária: **50 mil leituras e 20 mil gravações por dia**. Como as telas leem do SQLite, a nuvem só é usada para sincronizar e para os desafios. A estimativa é de **cerca de 1.000 usuários ativos por dia** (as leituras do mural dos desafios são o gargalo). Passando da cota, só sincronização e desafios param até a cota zerar (meia-noite do Pacífico); o resto do app segue offline.
 
 ## Como o DC-ENTIDADE virou código e banco
 
@@ -194,8 +207,9 @@ Só no Firestore e só com internet. Estrutura e regras em `firestore.rules` (pu
 | UC | Situação |
 |---|---|
 | UC01, UC02, UC03, UC05, UC06, UC07, UC08, UC09, UC10, UC11 | Implementados e testados |
-| Widgets na tela inicial | Fora do escopo: o antigo RF07/UC07 saiu do documento de requisitos e do código |
 | UC04 Desafios em grupo | Implementado (precisa de internet e Firebase) |
+| Widgets na tela inicial | Fora do escopo: o antigo RF07/UC07 saiu do documento de requisitos e do código |
+| RNF01, RNF06, RNF08 | Atendidos pelo desenho (leitura local, Firebase), mas sem medição no aparelho nem teste de carga |
 
 Testes de regras: 108 verificações (regras 38, sincronização 23, desafios 30, conta e notificações 17).
 
