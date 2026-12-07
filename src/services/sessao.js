@@ -4,21 +4,25 @@ import { onAuthStateChanged } from 'firebase/auth';
 import { auth, firebaseConfigurado } from './firebase';
 import { Usuario } from '../model/Usuario';
 import { buscarUm, paraBoolean } from '../database/banco';
-import { gravarUsuarioLocal } from '../database/consultas';
+import { atualizarEmailLocal, gravarUsuarioLocal } from '../database/consultas';
+import { restaurarDaNuvem } from './sincronizacao';
 
 // Monta o E-Usuario a partir do Firebase Auth + dados do aparelho
 async function montarUsuario(usuarioFirebase) {
   const linha = await buscarUm('SELECT * FROM usuario WHERE id = ?', usuarioFirebase.uid);
+  // O e-mail vale o do Firebase Auth (ele muda depois que a pessoa confirma a troca no perfil)
+  const email = (usuarioFirebase.email ?? linha?.email ?? '').toLowerCase();
   const usuario = new Usuario({
     id: usuarioFirebase.uid,
     nome: linha?.nome ?? usuarioFirebase.displayName ?? '',
-    email: linha?.email ?? usuarioFirebase.email,
+    email,
     aceiteTermos: paraBoolean(linha?.aceiteTermos),
     dataAceiteTermos: linha?.dataAceiteTermos ?? null,
     notificacoesAtivas: paraBoolean(linha?.notificacoesAtivas),
   });
   // Sessão salva, mas o usuário ainda não existe neste banco: grava (a jornada depende dele)
   if (!linha) await gravarUsuarioLocal(usuario);
+  else if (linha.email !== email) await atualizarEmailLocal(usuario.id, email);
   return usuario;
 }
 
@@ -26,7 +30,13 @@ async function montarUsuario(usuarioFirebase) {
 export function observarSessao(aoMudar) {
   if (!firebaseConfigurado) return () => {};
   return onAuthStateChanged(auth, async (usuarioFirebase) => {
-    aoMudar(usuarioFirebase ? await montarUsuario(usuarioFirebase) : null);
+    if (!usuarioFirebase) {
+      aoMudar(null);
+      return;
+    }
+    await restaurarDaNuvem(await montarUsuario(usuarioFirebase)); // aparelho novo: espera o histórico
+    // Lê de novo: no cadastro, o nome e o aceite (RN03) são gravados enquanto a restauração acontece
+    aoMudar(await montarUsuario(usuarioFirebase));
   });
 }
 

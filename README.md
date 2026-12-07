@@ -118,6 +118,34 @@ Testes: `teste-sync` (Firestore simulado) cobre offline, volta da internet, falh
 | C-GerenciarDesafios | `acompanharEventos()` e `atualizarProgressoNosDesafios()` | ADR-009: o módulo de desafios assina os eventos que mudam os dias (hábito cadastrado, recomeço, encerramento) |
 | C-GerenciarConta | `observarSessao()`, `carregarUsuarioLogado()`, `nuvemConfigurada` | A F-TelaConta e a sessão só falam com o controller (MVC); a View não acessa o Firebase |
 | C-ConfigurarNotificacoes | `textoNeutro(indice)`, `possuiPermissao()`, `abrirConfiguracoesDoCelular()` | Prévia do texto neutro (RN026) e aviso quando a permissão foi negada no celular (RN025) |
+| E-Usuario / C-GerenciarConta | `excluirConta(senha)` (no diagrama: sem parâmetro) | A senha renova o login antes de apagar. Sem isso o Firebase recusava apagar contas logadas há muito tempo e a exclusão ficava pela metade |
+| C-GerenciarConta | `cadastrarConta` não chama mais `E-Usuario.existeEmail()` | RN01 vale pelo Firebase Authentication. O banco do aparelho podia guardar um usuário antigo e bloquear um e-mail já livre |
+| E-Usuario / C-GerenciarConta | `+ sairDaConta() : void` | Voltar ao login e entrar com outra conta. Os dados ficam no aparelho; as notificações da conta são canceladas e voltam no próximo login |
+| C-GerenciarConta | `acompanharJornada(aoMudar)` | ADR-009: a sessão relê a jornada a cada evento, e as telas (economia, progresso, gráfico) se atualizam sozinhas |
+| C-GerenciarDesafios | `acompanharConvites(usuario, aoMudar)` | Convite recebido aparece na hora, sem sair da tela |
+| C-RegistrarCheckIn | `consultarSemana(jornada)` | Usa `possuiCheckInHoje` e `obterCheckInsSemana` do E-Jornada para mostrar a semana e avisar que o check-in de hoje já foi feito (RN021) |
+| E-Jornada | `calcularDiasEvitados(inicio, fim)` agora devolve **double** (no diagrama: int) | O dia de hoje conta pela parte que já passou, e a economia cresce ao longo do dia (RN013) |
+| E-Habito | `consumoEvitado(dias) : int` | Quantas vezes a pessoa deixou de consumir: dias × consumo diário, só vezes inteiras (RN013, RN014) |
+
+## Conta: sair e trocar de conta
+
+- **Ajustes → Sair da conta**, **Conta e perfil → Sair da conta** e, no cadastro do hábito, **Sair e entrar com outra conta**.
+- Antes de sair, o app tenta enviar à nuvem o que está pendente. Os dados continuam no aparelho, separados por conta.
+- Entrar de novo precisa de internet. A conta encontra a jornada onde parou, e as notificações voltam se estavam ligadas.
+
+## Conta: consistência de e-mail e senha
+
+- Um e-mail vale por uma conta no Firebase (RN01). Excluída a conta, o mesmo e-mail pode criar outra.
+- Excluir a conta pede a senha atual: o login é renovado e tudo é apagado de uma vez (nuvem, desafios, conta e aparelho).
+- Senha errada no login ou e-mail já cadastrado no cadastro levam direto para "Esqueci minha senha", com o e-mail preenchido.
+- Os e-mails do Firebase saem em português. Se o e-mail não tiver conta, o Firebase não envia link (proteção contra descoberta de e-mails), e a tela avisa isso.
+
+## Economia (UC05)
+
+- Economia = consumo evitado × custo unitário (RN013); tempo poupado = consumo evitado × tempo médio (RN014).
+- Consumo evitado = dias sem recaída × vezes por dia, só vezes inteiras. **O dia de hoje conta pela parte que já passou**: com 10 por dia, ao meio-dia já são 5.
+- "Economia hoje" é só o dia de hoje; "no mês", desde o dia 1 (ou desde o início da jornada).
+- A tela recalcula a cada minuto e sempre que a jornada muda (registro, recomeço, troca de modo).
 
 ## Gráfico de gatilhos (RF06)
 
@@ -169,7 +197,7 @@ Só no Firestore e só com internet. Estrutura e regras em `firestore.rules` (pu
 | UC04 Desafios em grupo | Implementado (precisa de internet e Firebase) |
 | UC07 Widgets | **Fora do MVP**: precisa de build nativo (EAS); classes mantidas conforme o diagrama |
 
-Testes de regras: 84 verificações (regras 27, sincronização 19, desafios 27, notificações 11).
+Testes de regras: 107 verificações (regras 38, sincronização 22, desafios 30, conta e notificações 17).
 
 ## Mapa caso de uso → código (conforme os VCPs do Astah)
 

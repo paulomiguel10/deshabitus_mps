@@ -5,8 +5,8 @@
 // ATENÇÃO (RNF04 / ADR-005): o atributo senha NÃO é gravado no SQLite nem no Firestore.
 // Ela vai só para o Firebase Authentication, que guarda o hash.
 import {
-  createUserWithEmailAndPassword, deleteUser, sendPasswordResetEmail, signInWithEmailAndPassword,
-  updateProfile, verifyBeforeUpdateEmail,
+  createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, reauthenticateWithCredential,
+  sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updateProfile, verifyBeforeUpdateEmail,
 } from 'firebase/auth';
 import { buscarUm, emTransacao, executar, paraBoolean } from '../database/banco';
 import { Jornada } from './Jornada';
@@ -21,6 +21,9 @@ import { apagarConvitesDoUsuario, gravarDesafio, listarDesafiosDoUsuario } from 
 import { Desafio } from './Desafio';
 import { restaurarDaNuvem } from '../services/sincronizacao';
 import { ErroNegocio } from '../utils/erros';
+
+// Erro do Firebase -> mensagem em português, guardando o código para a tela oferecer o próximo passo
+const erroDoFirebase = (erro) => new ErroNegocio(traduzirErroFirebase(erro), erro?.code ?? null);
 
 const deLinha = (linha) =>
   new Usuario({
@@ -58,7 +61,7 @@ export class Usuario {
       await gravarUsuarioLocal(usuario);
       return usuario;
     } catch (erro) {
-      throw new ErroNegocio(traduzirErroFirebase(erro));
+      throw erroDoFirebase(erro);
     }
   }
 
@@ -72,13 +75,17 @@ export class Usuario {
   static async autenticar(email, senha) {
     try {
       const { user } = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), senha);
-      const local = await Usuario.buscarPorEmail(user.email);
-      const usuario = local ?? new Usuario({ id: user.uid, nome: user.displayName ?? '', email: user.email });
+      // Procura pelo id da conta (uid), não pelo e-mail: num aparelho usado por mais de uma conta, um e-mail
+      // antigo pode estar com outra conta, e o usuário errado entrava (e o Firestore negava tudo).
+      const linha = await buscarUm('SELECT * FROM usuario WHERE id = ?', user.uid);
+      const usuario = linha
+        ? deLinha({ ...linha, email: user.email.toLowerCase() })
+        : new Usuario({ id: user.uid, nome: user.displayName ?? '', email: user.email.toLowerCase() });
       await gravarUsuarioLocal(usuario); // 1º login neste aparelho
       await restaurarDaNuvem(usuario);   // aparelho novo: baixa o histórico do Firestore (RNF010)
       return usuario;
     } catch (erro) {
-      throw new ErroNegocio(traduzirErroFirebase(erro));
+      throw erroDoFirebase(erro);
     }
   }
 
@@ -93,7 +100,7 @@ export class Usuario {
     try {
       await sendPasswordResetEmail(auth, this.email.trim().toLowerCase());
     } catch (erro) {
-      throw new ErroNegocio(traduzirErroFirebase(erro));
+      throw erroDoFirebase(erro);
     }
   }
 
@@ -107,14 +114,30 @@ export class Usuario {
       this.nome = nome.trim();
       if (novoEmail !== this.email) await verifyBeforeUpdateEmail(auth.currentUser, novoEmail);
     } catch (erro) {
-      throw new ErroNegocio(traduzirErroFirebase(erro));
+      throw erroDoFirebase(erro);
     }
   }
 
-  // + excluirConta() : void
-  // {RN04: ao excluir a conta, removerUsuario() tira o usuário do desafio e apaga seus convites e mensagens}
-  async excluirConta() {
+  // + sairDaConta() : void
+  // LACUNA NO DIAGRAMA (incluir no Astah): sair para voltar ao login ou entrar com outra conta.
+  // Os dados ficam no aparelho (offline-first, ADR-008): ao entrar de novo, a jornada continua de onde parou.
+  // Cada conta só vê os próprios dados, porque tudo no SQLite é filtrado pelo id do usuário (RN02).
+  async sairDaConta() {
     try {
+      await signOut(auth);
+    } catch (erro) {
+      throw erroDoFirebase(erro);
+    }
+  }
+
+  // + excluirConta(senha : char) : void
+  // {RN04: ao excluir a conta, removerUsuario() tira o usuário do desafio e apaga seus convites e mensagens}
+  // A senha confirma que é o dono e renova o login: sem isso, o Firebase recusa apagar uma conta logada há
+  // muito tempo ("requires-recent-login") depois de os dados já terem sido apagados, e a conta ficava pela metade.
+  // Com a conta apagada no Firebase, o mesmo e-mail pode ser usado de novo num cadastro (RN01).
+  async excluirConta(senha) {
+    try {
+      await reauthenticateWithCredential(auth.currentUser, EmailAuthProvider.credential(auth.currentUser.email, senha));
       for (const d of await listarDesafiosDoUsuario(this.id)) {
         await new Desafio({ id: d.id, nome: d.nome }).removerUsuario(this); // RN04
       }
@@ -123,7 +146,7 @@ export class Usuario {
       await deleteUser(auth.currentUser);   // conta no Firebase Auth
       await executar('DELETE FROM usuario WHERE id = ?', this.id); // aparelho (composições apagam em cascata)
     } catch (erro) {
-      throw new ErroNegocio(traduzirErroFirebase(erro));
+      throw erroDoFirebase(erro);
     }
   }
 

@@ -3,7 +3,7 @@
 // Ao final pergunta se o usuário resistiu e leva ao registro de tentação (RN028).
 // Visual: tela "SOS — Respire com calma" do Figma (fundo teal, círculo que cresce e diminui).
 import { useEffect, useState } from 'react';
-import { Alert, Animated, StyleSheet, View } from 'react-native';
+import { Alert, Animated, BackHandler, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import Tela from './components/Tela';
 import Texto from './components/Texto';
@@ -19,11 +19,12 @@ export default function TelaSOS({ navigation }) {
   const [escala] = useState(() => new Animated.Value(1));
   const [fase, setFase] = useState('Inspire');
 
-  // Cronômetro de espera
+  // Cronômetro de espera — conta pelo relógio, para não parar se o celular bloquear a tela
   useEffect(() => {
-    const t = setInterval(() => setRestante((s) => Math.max(0, s - 1)), 1000);
+    const fimEm = Date.now() + sos.tempoEspera * 1000;
+    const t = setInterval(() => setRestante(Math.max(0, Math.ceil((fimEm - Date.now()) / 1000))), 1000);
     return () => clearInterval(t);
-  }, []);
+  }, [sos.tempoEspera]);
 
   // Respiração guiada: inspira 4 s, segura 4 s, solta 6 s
   useEffect(() => {
@@ -61,6 +62,12 @@ export default function TelaSOS({ navigation }) {
       { text: 'Não', style: 'cancel', onPress: () => { AcionarSOS.encerrarSOS(); navigation.goBack(); } },
       { text: 'Registrar', onPress: () => { AcionarSOS.encerrarSOS(); navigation.replace('TelaRegistroGatilhos'); } },
     ]);
+
+  // Botão "voltar" do Android também pergunta se quer registrar (RN028), como o "Sair"
+  useEffect(() => {
+    const assinatura = BackHandler.addEventListener('hardwareBackPress', () => { sair(); return true; });
+    return () => assinatura.remove();
+  });
 
   const mm = String(Math.floor(restante / 60)).padStart(2, '0');
   const ss = String(restante % 60).padStart(2, '0');

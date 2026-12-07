@@ -36,15 +36,29 @@ export default function TelaRegistroGatilhos({ navigation, route }) {
   const [recomecar, setRecomecar] = useState(true);
   const [ocupado, setOcupado] = useState(false);
 
+  // O formulário começa ao abrir a tela (RN015: data e hora de agora)
   useFocusEffect(
     useCallback(() => {
-      (async () => {
-        const inicio = await RegistrarGatilho.iniciarRegistro(route.params?.resultado ?? null);
+      let ativo = true;
+      RegistrarGatilho.iniciarRegistro(route.params?.resultado ?? null).then((inicio) => {
+        if (!ativo) return;
         setGatilhos(inicio.gatilhos);
         setDataHora(inicio.dataHora);
-        setGrafico(await RegistrarGatilho.obterContagemGatilhos(jornada));
-      })();
-    }, [jornada, route.params?.resultado])
+      });
+      return () => { ativo = false; };
+    }, [route.params?.resultado])
+  );
+
+  // O gráfico acompanha a jornada (atualiza sozinho depois de cada registro). Separado do formulário
+  // para um registro novo não apagar o que a pessoa está preenchendo.
+  useFocusEffect(
+    useCallback(() => {
+      let ativo = true;
+      if (jornada) {
+        RegistrarGatilho.obterContagemGatilhos(jornada).then((g) => ativo && setGrafico(g)).catch(() => {});
+      }
+      return () => { ativo = false; };
+    }, [jornada])
   );
 
   const aoEscolherData = (_evento, escolhida) => {

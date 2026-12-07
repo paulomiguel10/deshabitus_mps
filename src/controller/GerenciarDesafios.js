@@ -7,7 +7,8 @@ import { Usuario } from '../model/Usuario';
 import { verificarConexao } from '../services/conexao';
 import { firebaseConfigurado } from '../services/firebase';
 import {
-  contarParticipantes, listarConvitesRecebidos, listarDesafiosDoUsuario, ouvirMensagens, ouvirParticipantes,
+  contarParticipantes, listarConvitesRecebidos, listarDesafiosDoUsuario, ouvirConvitesRecebidos, ouvirMensagens,
+  ouvirParticipantes,
 } from '../services/desafiosNuvem';
 import { carregarUsuarioLogado } from '../services/sessao';
 import { eventBus, EVENTOS } from '../events/eventBus';
@@ -20,14 +21,20 @@ async function exigirConexao() {
   }
 }
 
-// Erros do Firestore (permissão, rede) viram mensagem simples
+// Erros do Firestore viram mensagem simples, com o código entre parênteses para achar a causa
+const DICAS = {
+  'permission-denied': 'Permissão negada pelo Firebase: confira se as regras do Firestore estão publicadas.',
+  unavailable: 'O Firebase não respondeu. Confira a internet e tente de novo.',
+  'failed-precondition': 'O Firestore pediu um índice ou não está ativado no projeto.',
+};
 async function tentar(acao, mensagem) {
   try {
     return await acao();
   } catch (erro) {
     if (erro instanceof ErroNegocio) throw erro;
-    console.warn('[desafios]', erro?.code ?? erro?.message ?? erro);
-    throw new ErroNegocio(mensagem);
+    const codigo = erro?.code ?? erro?.message ?? 'erro desconhecido';
+    console.warn('[desafios]', codigo, erro?.message);
+    throw new ErroNegocio(`${mensagem} ${DICAS[codigo] ?? ''} (${codigo})`.replace(/\s+/g, ' '));
   }
 }
 
@@ -76,6 +83,17 @@ export const GerenciarDesafios = {
     }, 'Não foi possível carregar os desafios agora.');
   },
 
+  // acompanharConvites(usuario, aoMudar) : função que desliga — LACUNA NO DIAGRAMA
+  // Os convites recebidos aparecem em tempo real na lista (RN011)
+  acompanharConvites(usuario, aoMudar) {
+    if (!firebaseConfigurado || !usuario?.email) return () => {};
+    return ouvirConvitesRecebidos(
+      usuario.email.toLowerCase(),
+      (lista) => aoMudar(lista.map((c) => new Convite(c))),
+      (erro) => console.warn('[desafios] convites:', erro?.code ?? erro)
+    );
+  },
+
   // criarDesafio(usuario, nome) : E-Desafio — quem cria já entra como participante
   async criarDesafio(usuario, nome) {
     await exigirConexao();
@@ -92,9 +110,12 @@ export const GerenciarDesafios = {
   async aceitarConvite(usuario, convite) {
     await exigirConexao();
     return tentar(async () => {
-      await convite.aceitar();
       const desafio = new Desafio({ id: convite.desafioId, nome: convite.desafioNome });
+      // Primeiro entra no grupo (a regra do Firestore exige o convite PENDENTE ainda existindo) e só
+      // depois marca o convite como ACEITO. Na ordem inversa, uma falha no meio sumia com o convite
+      // da lista sem a pessoa ter entrado.
       await desafio.aceitarConvite(convite, usuario);
+      await convite.aceitar();
       return desafio;
     }, 'Não foi possível aceitar o convite agora.');
   },

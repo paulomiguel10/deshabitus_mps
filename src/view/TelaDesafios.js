@@ -3,7 +3,7 @@
 // Exige internet: sem conexão mostra o aviso e nada mais (RNF010, ADR-008).
 // Visual: telas "Desafios" do Figma.
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, BackHandler, Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import Tela from './components/Tela';
@@ -51,6 +51,13 @@ function Lista({ usuario, abrir, irParaCriar, aoSemInternet }) {
   }, [usuario, aoSemInternet]);
 
   useFocusEffect(useCallback(() => { carregar(); }, [carregar]));
+
+  // Convites em tempo real: aparecem sem precisar sair e voltar da tela
+  useEffect(
+    () => GerenciarDesafios.acompanharConvites(usuario, (convites) =>
+      setDados((atual) => (atual ? { ...atual, convites } : atual))),
+    [usuario]
+  );
 
   const responder = async (acao, convite) => {
     setOcupado(true);
@@ -116,6 +123,7 @@ function Lista({ usuario, abrir, irParaCriar, aoSemInternet }) {
       </Card>
 
       <Botao titulo="Criar desafio" variante="destaque" icone="add" onPress={irParaCriar} />
+      <Link texto="Atualizar" icone="refresh" onPress={carregar} />
       <Texto variante="legenda" alinhar="center">{AVISO_CONVITE}</Texto>
     </>
   );
@@ -185,12 +193,17 @@ function Grupo({ usuario, desafio }) {
     }
   };
 
+  const [enviando, setEnviando] = useState(false);
   const enviar = async () => {
+    if (enviando || !texto.trim()) return; // evita mensagem vazia ou enviada duas vezes
+    setEnviando(true);
     try {
       await GerenciarDesafios.enviarMensagem(usuario, desafio, texto);
       setTexto('');
     } catch (e) {
       Alert.alert('Mural', e.message);
+    } finally {
+      setEnviando(false);
     }
   };
 
@@ -255,7 +268,7 @@ function Grupo({ usuario, desafio }) {
           <View style={styles.flex}>
             <Campo value={texto} onChangeText={setTexto} placeholder="Mensagem de apoio" accessibilityLabel="Mensagem de apoio" maxLength={500} />
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Enviar mensagem" onPress={enviar} style={({ pressed }) => [styles.enviar, pressed && { opacity: 0.8 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Enviar mensagem" accessibilityState={{ disabled: enviando }} onPress={enviar} style={({ pressed }) => [styles.enviar, (pressed || enviando) && { opacity: 0.6 }]}>
             <Ionicons name="send" size={20} color={cores.teal} />
           </Pressable>
         </View>
@@ -272,6 +285,20 @@ export default function TelaDesafios() {
 
   const abrir = useCallback((d) => { setDesafio(d); setModo('grupo'); }, []);
   const aoSemInternet = useCallback(() => setModo('offline'), []);
+
+  // Botão "voltar" do Android: dentro de um desafio (ou criando), volta para a lista em vez de sair da tela
+  useFocusEffect(
+    useCallback(() => {
+      const assinatura = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (modo === 'criar' || modo === 'grupo') {
+          setModo('lista');
+          return true;
+        }
+        return false;
+      });
+      return () => assinatura.remove();
+    }, [modo])
+  );
   const voltar = <Link texto="Meus desafios" icone="chevron-back" alinhar="left" cor={cores.branco} onPress={() => setModo('lista')} />;
 
   if (modo === 'offline') {

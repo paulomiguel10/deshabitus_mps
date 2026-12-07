@@ -20,15 +20,20 @@ export class Habito {
       && typeof this.custoUnitario === 'number' && Number.isFinite(this.custoUnitario) && this.custoUnitario >= 0
       && inteiroPositivo(this.tempoMedioConsumo);
   }
-  // + calcularEconomia(dias : int) : double  (RN013)
-  // custo unitário × consumo evitado (dias × consumo diário)
-  calcularEconomia(dias) {
-    return Math.max(0, dias) * this.consumoDiario * this.custoUnitario;
+  // Consumo evitado: quantas vezes a pessoa deixou de consumir, pela frequência diária (RN013).
+  // Conta só vezes inteiras: com 10 por dia, ao meio-dia já são 5.
+  consumoEvitado(dias) {
+    return Math.floor(Math.max(0, dias) * this.consumoDiario + 1e-9);
   }
-  // + calcularTempoPoupado(dias : int) : int  (RN014)
+  // + calcularEconomia(dias : double) : double  (RN013)
+  // custo unitário × consumo evitado, em reais com 2 casas
+  calcularEconomia(dias) {
+    return Math.round(this.consumoEvitado(dias) * this.custoUnitario * 100) / 100;
+  }
+  // + calcularTempoPoupado(dias : double) : int  (RN014)
   // tempo médio × consumo evitado, em minutos
   calcularTempoPoupado(dias) {
-    return Math.max(0, dias) * this.consumoDiario * this.tempoMedioConsumo;
+    return this.consumoEvitado(dias) * this.tempoMedioConsumo;
   }
   // + obterNome() : char
   obterNome() { return this.nome; }

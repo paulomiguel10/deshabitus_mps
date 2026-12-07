@@ -12,8 +12,10 @@ import NetInfo from '@react-native-community/netinfo';
 import { eventBus, EVENTOS } from '../events/eventBus';
 import { auth, firebaseConfigurado } from './firebase';
 import { verificarConexao } from './conexao';
-import { baixarColecao, enviarPerfil, TABELAS_COM_PENDENTES, TABELAS_ESTADO } from './nuvem';
-import { carregarJornadasDoUsuario, carregarUsuarioLocal, importarDadosDaNuvem, possuiDadosLocais } from '../database/consultas';
+import { baixarColecao, baixarPerfil, enviarPerfil, TABELAS_COM_PENDENTES, TABELAS_ESTADO } from './nuvem';
+import {
+  carregarJornadasDoUsuario, carregarUsuarioLocal, importarDadosDaNuvem, possuiDadosLocais, restaurarAceiteTermos,
+} from '../database/consultas';
 
 let emAndamento = false;
 let repetir = false;
@@ -69,11 +71,29 @@ export function iniciarSincronizacao() {
 
 // Aparelho novo: se não há nada deste usuário no SQLite, baixa a cópia do Firestore.
 // Os registros baixados já entram como sincronizados. Nunca impede o login.
-export async function restaurarDaNuvem(usuario) {
+// O login (E-Usuario.autenticar) e a sessão (onAuthStateChanged) pedem a restauração ao mesmo
+// tempo: as duas chamadas esperam a mesma restauração, para a tela inicial já abrir com a jornada.
+const restauracoes = new Map();
+export function restaurarDaNuvem(usuario) {
+  if (!usuario?.id) return Promise.resolve(false);
+  if (!restauracoes.has(usuario.id)) {
+    restauracoes.set(usuario.id, restaurar(usuario).finally(() => restauracoes.delete(usuario.id)));
+  }
+  return restauracoes.get(usuario.id);
+}
+
+async function restaurar(usuario) {
   try {
-    if (!firebaseConfigurado || !usuario?.id) return false;
+    if (!firebaseConfigurado) return false;
     if (await possuiDadosLocais(usuario.id)) return false;
     if (!(await verificarConexao())) return false;
+    // RN03: o aceite feito no cadastro (em outro aparelho) continua valendo
+    const perfil = await baixarPerfil(usuario.id);
+    if (perfil?.aceiteTermos) {
+      await restaurarAceiteTermos(usuario.id, perfil.dataAceiteTermos);
+      usuario.aceiteTermos = true;
+      usuario.dataAceiteTermos = usuario.dataAceiteTermos ?? perfil.dataAceiteTermos ?? null;
+    }
     const dados = {};
     for (const tabela of [...TABELAS_ESTADO, ...TABELAS_COM_PENDENTES]) {
       dados[tabela] = await baixarColecao(usuario.id, tabela);

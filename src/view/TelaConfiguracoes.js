@@ -15,6 +15,7 @@ import Interruptor from './components/Interruptor';
 import ItemLista from './components/ItemLista';
 import { ConfigurarNotificacoes } from '../controller/ConfigurarNotificacoes';
 import { useSessao } from './SessaoContext';
+import { confirmarSaida } from './confirmarSaida';
 import { cores, raios } from '../theme/cores';
 
 function Previa() {
@@ -109,6 +110,12 @@ export default function TelaConfiguracoes({ navigation }) {
         descricao="Nome, e-mail e exclusão da conta"
         icone="person-outline"
         onPress={() => navigation.navigate('TelaConta')}
+      />
+      <ItemLista
+        titulo="Sair da conta"
+        descricao="Voltar ao login ou entrar com outra conta"
+        icone="log-out-outline"
+        onPress={() => confirmarSaida(usuario)}
       />
       <View style={styles.aviso}>
         <Ionicons name="shield-checkmark-outline" size={18} color={cores.textoSuave} />

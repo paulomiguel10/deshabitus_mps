@@ -6,6 +6,16 @@ export const RegistrarCheckIn = {
   // verificarConexao() : boolean — com internet, o check-in já sobe para a nuvem (RN029, ADR-008)
   verificarConexao,
 
+  // consultarSemana(jornada) : { feitoHoje, semana[] } — LACUNA NO DIAGRAMA (usa as operações do E-Jornada
+  // possuiCheckInHoje e obterCheckInsSemana). A tela avisa antes se o check-in de hoje já foi feito (RN021).
+  async consultarSemana(jornada) {
+    if (!jornada) return { feitoHoje: false, semana: [] };
+    return {
+      feitoHoje: await jornada.possuiCheckInHoje(),
+      semana: (await jornada.obterCheckInsSemana()).map((c) => ({ data: c.data, nivel: c.nivel })),
+    };
+  },
+
   // registrarCheckIn(jornada, nivel, observacao) : void
   async registrarCheckIn(jornada, nivel, observacao) {
     await jornada.registrarCheckIn(nivel, observacao);

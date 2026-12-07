@@ -58,7 +58,11 @@ export default function TelaConquistas() {
 
   useFocusEffect(
     useCallback(() => {
-      ConsultarConquistas.consultarConquistas(jornada).then(setDados);
+      let ativo = true;
+      ConsultarConquistas.consultarConquistas(jornada)
+        .then((d) => ativo && d && setDados(d))
+        .catch((e) => console.warn('[conquistas]', e?.message ?? e));
+      return () => { ativo = false; };
     }, [jornada])
   );
 
@@ -98,6 +102,22 @@ export default function TelaConquistas() {
         )}
       </Card>
 
+      {/* Meta pessoal do cadastro (UC02). Modo cego: sem números (RN09) */}
+      {dados.metaDias ? (
+        <Card titulo="Meta pessoal" icone="flag-outline">
+          {dados.metaAlcancada ? (
+            <Texto variante="corpoForte" cor={cores.teal}>Meta alcançada! Parabéns pelo caminho.</Texto>
+          ) : exibir.mostraMetricas ? (
+            <>
+              <BarraProgresso fracao={Math.min(1, dias / dados.metaDias)} rotulo={`${dias} de ${dados.metaDias} dias`} />
+              <Texto variante="legenda">{`${dias} de ${dados.metaDias} dias · faltam ${dados.metaDias - dias}`}</Texto>
+            </>
+          ) : (
+            <Texto>Sua meta está em andamento. Continue, um dia de cada vez.</Texto>
+          )}
+        </Card>
+      ) : null}
+
       {exibir.mostraMetricas ? (
         <Card titulo="Marcos">
           <View style={styles.marcos}>
@@ -136,7 +156,7 @@ export default function TelaConquistas() {
           />
         ) : null}
         {medalhasObtidas.size === 0 && !exibir.mostraMetricas ? (
-          <Texto>A primeira medalha, Bronze, chega aos 60 dias. Continue!</Texto>
+          <Texto>A primeira medalha chega com o tempo. Continue!</Texto>
         ) : null}
       </Card>
     </Tela>

@@ -25,6 +25,7 @@ if (firebaseConfigurado) {
   app = getApps().length ? getApps()[0] : initializeApp(config);
   // Sessão salva no aparelho: depois do 1º login o app abre mesmo offline (RNF10)
   auth = initializeAuth(app, { persistence: getReactNativePersistence(AsyncStorage) });
+  auth.languageCode = 'pt-BR'; // e-mails do Firebase (recuperar senha, confirmar e-mail) em português
   firestore = getFirestore(app);
 }
 
@@ -32,12 +33,13 @@ export { app, auth, firestore };
 
 // Mensagens em português para os erros do Firebase Auth
 const MENSAGENS = {
-  'auth/email-already-in-use': 'Este e-mail já tem uma conta.', // RN01
+  'auth/email-already-in-use': 'Este e-mail já tem uma conta. Entre com ele ou use "Esqueci minha senha".', // RN01
   'auth/invalid-email': 'E-mail inválido.',
   'auth/weak-password': 'A senha precisa ter pelo menos 6 caracteres.',
-  'auth/invalid-credential': 'E-mail ou senha incorretos.',
-  'auth/wrong-password': 'E-mail ou senha incorretos.',
-  'auth/user-not-found': 'E-mail ou senha incorretos.',
+  'auth/invalid-credential': 'E-mail ou senha incorretos. Se esqueceu a senha, use "Esqueci minha senha".',
+  'auth/wrong-password': 'Senha incorreta.',
+  'auth/user-not-found': 'E-mail ou senha incorretos. Se esqueceu a senha, use "Esqueci minha senha".',
+  'auth/missing-password': 'Informe a senha.',
   'auth/too-many-requests': 'Muitas tentativas. Aguarde alguns minutos e tente de novo.',
   'auth/network-request-failed': 'Sem conexão com a internet.',
   'auth/requires-recent-login': 'Por segurança, entre novamente na conta e repita a operação.',

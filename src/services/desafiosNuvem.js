@@ -46,6 +46,11 @@ export const idConvite = (desafioId, email) => `${desafioId}_${email}`;
 export const gravarConvite = (id, dados) => setDoc(ref('convites', id), dados);
 export const atualizarConvite = (id, dados) => updateDoc(ref('convites', id), dados);
 export const apagarConvite = (id) => deleteDoc(ref('convites', id));
+const consultaConvitesRecebidos = (email) =>
+  query(col('convites'), where('convidadoEmail', '==', email), where('status', '==', 'PENDENTE'));
+// Tempo real: o convite aparece na hora para quem está com a tela de desafios aberta
+export const ouvirConvitesRecebidos = (email, aoMudar, aoErro) =>
+  onSnapshot(consultaConvitesRecebidos(email), (s) => aoMudar(s.docs.map(comId)), aoErro);
 export const listarConvitesRecebidos = async (email) =>
   (await getDocs(query(col('convites'), where('convidadoEmail', '==', email), where('status', '==', 'PENDENTE')))).docs.map(comId);
 export async function apagarConvitesDoUsuario(uid, email) {

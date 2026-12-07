@@ -63,15 +63,28 @@ export class Jornada {
     return Boolean(habito?.possuiDadosCompletos());
   }
 
-  // + calcularDiasEvitados(inicio : int, fim : int) : int
-  // Dias do período menos os dias em que houve recaída (RN013/RN014)
+  // + calcularDiasEvitados(inicio : int, fim : int) : double
+  // Dias do período [inicio, fim] (os dois inclusos) sem recaída (RN013/RN014).
+  // O dia de hoje entra pela parte que já passou (ex.: meio-dia = 0,5): assim a economia cresce ao longo
+  // do dia, conforme a frequência de consumo, em vez de só mudar à meia-noite.
+  // Dia com recaída não conta. No diagrama o retorno era int: agora é double (fração do dia de hoje).
   async calcularDiasEvitados(inicio, fim) {
-    const total = Math.max(0, diasEntre(inicio, fim));
+    const diaDeHoje = hoje();
+    const ultimo = Math.min(fim, diaDeHoje);
+    if (!inicio || ultimo < inicio) return 0;
     const recaidas = await buscarTodos(
       'SELECT dataHora FROM registroTentacao WHERE jornadaId = ? AND resultado = ?', this.id, Resultado.RECAIU
     );
-    const diasComRecaida = new Set(recaidas.map((r) => diaDe(r.dataHora)).filter((d) => d >= inicio && d < fim));
-    return Math.max(0, total - diasComRecaida.size);
+    const diasComRecaida = new Set(recaidas.map((r) => diaDe(r.dataHora)).filter((d) => d >= inicio && d <= ultimo));
+    const hojeNoPeriodo = ultimo === diaDeHoje;
+    // dias completos: de inicio até ontem (ou até fim, se o período já acabou)
+    const completos = diasEntre(inicio, ultimo) + (hojeNoPeriodo ? 0 : 1);
+    const recaidasCompletas = [...diasComRecaida].filter((d) => d !== diaDeHoje).length;
+    let dias = completos - recaidasCompletas;
+    if (hojeNoPeriodo && !diasComRecaida.has(diaDeHoje)) {
+      dias += Math.min(1, (agora() - paraDate(diaDeHoje).getTime()) / 86400000);
+    }
+    return Math.max(0, dias);
   }
 
   // + calcularEconomia(inicio : int, fim : int) : double  (RN013)

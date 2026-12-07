@@ -17,6 +17,7 @@ import { useSessao } from './SessaoContext';
 import { cores, fontes } from '../theme/cores';
 
 const LARGURA_EIXO_Y = 54;
+const ATUALIZAR_A_CADA = 60 * 1000; // a economia de hoje cresce ao longo do dia
 const estiloEixo = { color: cores.textoSuave, fontSize: 11, fontFamily: fontes.regular };
 
 export default function TelaEconomia({ navigation }) {
@@ -25,11 +26,17 @@ export default function TelaEconomia({ navigation }) {
   const [erro, setErro] = useState(null);
   const [larguraGrafico, setLarguraGrafico] = useState(0);
 
+  // Recalcula ao abrir a tela, quando a jornada muda (registro, recomeço, troca de modo) e a cada minuto
   useFocusEffect(
     useCallback(() => {
-      ConsultarEconomia.consultarEconomia(jornada)
-        .then((d) => { setDados(d); setErro(null); })
-        .catch((e) => setErro(e.message));
+      let ativo = true;
+      const carregar = () =>
+        ConsultarEconomia.consultarEconomia(jornada)
+          .then((d) => { if (ativo) { setDados(d); setErro(null); } })
+          .catch((e) => ativo && setErro(e.message));
+      carregar();
+      const relogio = setInterval(carregar, ATUALIZAR_A_CADA);
+      return () => { ativo = false; clearInterval(relogio); };
     }, [jornada])
   );
 
@@ -132,6 +139,9 @@ export default function TelaEconomia({ navigation }) {
         <Texto variante={exibir.mostraMetricas ? 'h2' : 'corpoForte'}>{exibir.tempo(dados.tempoPoupado)}</Texto>
         <Texto variante="legenda">Estimativa: tempo médio por consumo × quantidade evitada.</Texto>
       </Card>
+      <Texto variante="legenda" alinhar="center">
+        Atualiza sozinho ao longo do dia · {new Date(dados.atualizadoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+      </Texto>
     </Tela>
   );
 }

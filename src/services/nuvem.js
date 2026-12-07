@@ -1,7 +1,7 @@
 // Operações no Cloud Firestore usadas pelas entidades e pela sincronização (ADR-003, ADR-004).
 // Estrutura: usuarios/{uid} (perfil) e usuarios/{uid}/{tabela}/{id} — o id é o UUID gerado no
 // aparelho, então reenviar o mesmo registro não duplica (RN029). Só o dono lê e grava (RN02).
-import { collection, deleteDoc, doc, getDocs, setDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
 import { firestore } from './firebase';
 
 // No DC-ENTIDADE só E-RegistroTentacao e E-CheckInEsforco têm o atributo "sincronizado" (RN029).
@@ -19,6 +19,12 @@ export function enviarDocumento(uid, tabela, id, dados) {
 
 export function enviarPerfil(uid, dados) {
   return setDoc(doc(firestore, 'usuarios', uid), limpar(dados), { merge: true });
+}
+
+// Perfil salvo na nuvem (usuarios/{uid}): usado em aparelho novo para não perder o aceite dos termos (RN03)
+export async function baixarPerfil(uid) {
+  const documento = await getDoc(doc(firestore, 'usuarios', uid));
+  return documento.exists() ? documento.data() : null;
 }
 
 export async function baixarColecao(uid, tabela) {

@@ -13,6 +13,7 @@ import Link from './components/Link';
 import Opcoes from './components/Opcoes';
 import { CadastrarHabito } from '../controller/CadastrarHabito';
 import { useSessao } from './SessaoContext';
+import { confirmarSaida } from './confirmarSaida';
 import { formatarData, hoje } from '../utils/datas';
 
 const ADICIONE_O_SEU = 'Adicione o seu';
@@ -72,6 +73,7 @@ export default function TelaEscolhaHabito({ navigation }) {
       <Texto variante="legenda" alinhar="center">Sem certo ou errado: uma estimativa já ajuda.</Texto>
       <Botao titulo="Continuar" iconeDireita="arrow-forward" onPress={continuar} />
       <Link texto="Conta e perfil" onPress={() => navigation.navigate('TelaConta')} />
+      <Link texto="Sair e entrar com outra conta" icone="log-out-outline" onPress={() => confirmarSaida(usuario)} />
     </Tela>
   );
 }

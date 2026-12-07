@@ -7,7 +7,14 @@ import { Jornada } from '../model/Jornada';
 // Se o usuário já existe no aparelho: atualiza nome e email; o aceite (RN03) só pode passar de
 // "não" para "sim" (a sessão do Firebase às vezes grava o usuário antes do cadastro terminar).
 // Notificações são mantidas. A senha nunca é gravada aqui (RNF04).
-export function gravarUsuarioLocal(usuario) {
+// Aparelho com mais de uma conta: se outra conta (id diferente) ainda guarda este e-mail aqui, ela perdeu o
+// e-mail (foi excluída ou trocou de e-mail). O e-mail dela é marcado como antigo (UNIQUE no banco) e os dados
+// dela ficam intactos; se ela entrar de novo, a sessão grava o e-mail atual.
+export async function gravarUsuarioLocal(usuario) {
+  await executar(
+    "UPDATE usuario SET email = email || '#antigo-' || id WHERE email = ? AND id <> ?",
+    usuario.email, usuario.id
+  );
   return executar(
     `INSERT INTO usuario (id, nome, email, aceiteTermos, dataAceiteTermos, notificacoesAtivas)
      VALUES (?, ?, ?, ?, ?, ?)
@@ -19,6 +26,21 @@ export function gravarUsuarioLocal(usuario) {
     usuario.id, usuario.nome, usuario.email, deBoolean(usuario.aceiteTermos),
     usuario.dataAceiteTermos, deBoolean(usuario.notificacoesAtivas)
   );
+}
+
+// Aparelho novo: o aceite dos termos (RN03) vem do perfil salvo na nuvem. Só passa de "não" para "sim".
+export function restaurarAceiteTermos(usuarioId, dataAceiteTermos) {
+  return executar(
+    'UPDATE usuario SET aceiteTermos = 1, dataAceiteTermos = COALESCE(dataAceiteTermos, ?) WHERE id = ?',
+    dataAceiteTermos ?? null, usuarioId
+  );
+}
+
+// O e-mail da conta é o do Firebase Auth: depois de confirmar a troca (verifyBeforeUpdateEmail),
+// o aparelho passa a usar o novo. Sem isso, os convites de desafio iam para o e-mail antigo.
+export async function atualizarEmailLocal(usuarioId, email) {
+  await executar("UPDATE usuario SET email = email || '#antigo-' || id WHERE email = ? AND id <> ?", email, usuarioId);
+  return executar('UPDATE usuario SET email = ? WHERE id = ?', email, usuarioId);
 }
 
 // ---------- Sincronização (ADR-008) ----------
